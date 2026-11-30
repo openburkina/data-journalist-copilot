@@ -39,6 +39,7 @@ class VersionDataset(Base):
     fichier_brut_id = Column(Integer, ForeignKey("fichier_brut.id"), nullable=False) # quel fichier la contient
     numero = Column(Integer, nullable=False) # 1, 2, 3... une nouvelle version = un nouveau numero
     periode = Column(String) # facultatif, ex: 2023
+    feuille = Column(String) # pour un fichier Excel : le nom de la feuille. Vide pour un CSV
     colonnes = Column(JSON) # les colonnes et leur type, ex: {"region": "texte", "montant": "nombre"}
     cree_le = Column(DateTime, server_default=func.now())
 #Deux colonnes à retenir :
