@@ -1,12 +1,12 @@
 # Assemble la reponse à partir de la spec
 
 import logging
-from app.config import  CODES_POSSIBLE
+from app.config import  CODES_METIER_ET_HTTP
 
 
 def construire_reponse(resultat_orchestrateur):
 
-    if resultat_orchestrateur["code"] not in CODES_POSSIBLE: # Soit le code ne fait pas parti des codes attendus
+    if resultat_orchestrateur["code"] not in CODES_METIER_ET_HTTP: # Soit le code ne fait pas parti des codes attendus
         logging.error(f"{resultat_orchestrateur['code']} ne fait pas partie des codes attendus")
         raise RuntimeError(f"{resultat_orchestrateur['code']} ne fait pas partie des codes attendus") # on leve n'importe quelle erreur differente de Value error qui est reserve aux erreurs du llm
 
