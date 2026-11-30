@@ -27,11 +27,11 @@ def trouver_ou_creer_dataset(session, source, nom_dataset):
         session.flush()
     return dataset
 
-def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None):
-    # vient de l'exterieur : chemin, nom_source, nom_dataset, periode
+def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=None):
+    # vient de l'exterieur : chemin, nom_source, nom_dataset, periode, feuille (seulement pour un Excel)
     # determine ici : nom du fichier, empreinte, taille, colonnes, numero de version
 
-    resultat = construire_contexte(chemin) # lit le fichier, renvoie indisponible s'il est introuvable ou vide
+    resultat = construire_contexte(chemin, feuille) # lit le fichier, renvoie indisponible s'il est introuvable ou vide
     if resultat["code"] != "succes":
         return resultat
     colonnes = resultat["contexte"]["colonnes"]
@@ -39,22 +39,24 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None):
     empreinte = calculer_empreinte(chemin)
 
     with fabrique_session() as session:
-        deja_depose = session.query(FichierBrut).filter_by(empreinte=empreinte).first()
-        if deja_depose is not None:
-            return {"code": "clarification", "message": "ce fichier a deja ete depose"}
-
         source = trouver_ou_creer_source(session, nom_source)
         dataset = trouver_ou_creer_dataset(session, source, nom_dataset)
 
-        fichier = FichierBrut(
-            source_id=source.id,
-            nom_fichier=os.path.basename(chemin), # marche.csv, sans le dossier
-            chemin=os.path.abspath(chemin), # chemin complet, pour le retrouver quel que soit le dossier de lancement
-            empreinte=empreinte,
-            taille_octets=os.path.getsize(chemin),
-        )
-        session.add(fichier)
-        session.flush() # pour avoir fichier.id
+        fichier = session.query(FichierBrut).filter_by(empreinte=empreinte).first() # le meme fichier peut deja etre la (autre feuille)
+        if fichier is None:
+            fichier = FichierBrut(
+                source_id=source.id,
+                nom_fichier=os.path.basename(chemin), # marche.csv, sans le dossier
+                chemin=os.path.abspath(chemin), # chemin complet, pour le retrouver quel que soit le dossier de lancement
+                empreinte=empreinte,
+                taille_octets=os.path.getsize(chemin),
+            )
+            session.add(fichier)
+            session.flush() # pour avoir fichier.id
+
+        deja_depose = session.query(VersionDataset).filter_by(dataset_id=dataset.id, fichier_brut_id=fichier.id, feuille=feuille).first()
+        if deja_depose is not None: # ce dataset a deja une version venant de ce fichier et de cette feuille
+            return {"code": "clarification", "message": "ce fichier a deja ete depose pour ce dataset"}
 
         numero = session.query(VersionDataset).filter_by(dataset_id=dataset.id).count() + 1 # 1re version = 1, puis 2, 3...
         version = VersionDataset(
@@ -62,6 +64,7 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None):
             fichier_brut_id=fichier.id,
             numero=numero,
             periode=periode,
+            feuille=feuille,
             colonnes=colonnes,
         )
         session.add(version)
@@ -89,7 +92,7 @@ def recuperer_infos_dataset(dataset_id):
             logging.error(f"le fichier {fichier.chemin} ne correspond plus a son empreinte du depot")
             return {"code": "indisponible", "message": "service momentanément indisponible"}
 
-        resultat = construire_contexte(fichier.chemin) # ta fonction, inchangee
+        resultat = construire_contexte(fichier.chemin, version.feuille) # ta fonction, avec la feuille de cette version
         if resultat["code"] != "succes":
             return resultat
 
@@ -99,6 +102,7 @@ def recuperer_infos_dataset(dataset_id):
             "version": version.numero,
             "periode": version.periode,
             "fichier": fichier.nom_fichier,
+            "feuille": version.feuille,
             "empreinte": fichier.empreinte,
         }
         return resultat
@@ -116,5 +120,6 @@ def lister_datasets():
                 "source": source.nom,
                 "derniere_version": version.numero if version else None,
                 "periode": version.periode if version else None,
+                "feuille": version.feuille if version else None,
             })
     return liste
