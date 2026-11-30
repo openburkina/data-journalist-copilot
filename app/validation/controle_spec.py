@@ -7,7 +7,7 @@ def valider_format_spec(texte): # verifie que  la spec extraite est bien du json
 
     try:
         texte_dict=json.loads(texte) # texte/json->dict
-    except json.JSONDecodeError as e:
+    except (json.JSONDecodeError, TypeError) as e: # TypeError : le LLM a renvoye une reponse vide (None)
         raise ValueError("Réponds uniquement par l’objet JSON, sans texte ni balises autour.") from e
 
     return texte_dict
