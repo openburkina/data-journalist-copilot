@@ -25,7 +25,7 @@ def traitement_question(question,contexte):
             logging.info(f"Reponse LLM recuperee :{spec_json}, procedons a la verificaion de la reponse")
             spec_dict=valider_format_spec(spec_json) # verifie que format=json et converti en dict
             logging.info(f"Le format est ok , conversion en dict reussi :{spec_dict}. Verifions le contenu")
-            spec_finale= valider_contenu_spec(spec_dict)
+            spec_finale= valider_contenu_spec(spec_dict, contexte["colonnes"])
             logging.info(f"Spec validee ,le contenu de la spec est : {spec_finale}")
             break
 

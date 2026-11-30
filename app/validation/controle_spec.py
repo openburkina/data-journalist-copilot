@@ -14,7 +14,7 @@ def valider_format_spec(texte): # verifie que  la spec extraite est bien du json
 
 
 
-def valider_contenu_spec(spec): #verifie que le dict contient tout les champs et que les valeurs sont du bon type
+def valider_contenu_spec(spec, colonnes=None): #verifie que le dict contient tout les champs et que les valeurs sont du bon type. Si colonnes est donne, verifie aussi que metric et group_by sont de vraies colonnes
     if not isinstance(spec,dict):
         raise ValueError("La spec doit etre un objet  json (dict) ,pas un nombre/ une liste")
 
@@ -35,6 +35,14 @@ def valider_contenu_spec(spec): #verifie que le dict contient tout les champs et
 
         if  spec["limit"] < 1 :
             raise ValueError("spec['limit'] doit être un entier >= 1")
+
+    if colonnes is not None: # les colonnes du dataset, ex: {"region": "object", "montant": "int64"}
+        if type(spec["metric"]) is not str:
+            raise ValueError("spec['metric'] doit etre un string")
+        if spec["metric"] not in colonnes:
+            raise ValueError(f"metric '{spec['metric']}' n'existe pas dans le dataset. Colonnes possibles : {list(colonnes)}")
+        if spec["group_by"] is not None and spec["group_by"] not in colonnes:
+            raise ValueError(f"group_by '{spec['group_by']}' n'existe pas dans le dataset. Colonnes possibles : {list(colonnes)}")
 
     return spec
 
