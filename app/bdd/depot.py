@@ -1,6 +1,7 @@
 #sert a enregistrer un fichier dans le depot
 import hashlib
 import os
+import logging
 from app.bdd.connexion import fabrique_session
 from app.bdd.models import Source, Dataset, FichierBrut, VersionDataset
 from app.contexte import construire_contexte
@@ -67,3 +68,53 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None):
         session.commit() # un seul commit : tout est enregistre, ou rien
 
         return {"code": "succes", "dataset_id": dataset.id, "numero": numero, "fichier_brut_id": fichier.id}
+
+def recuperer_infos_dataset(dataset_id):
+    # vient de l'exterieur : dataset_id (le dataset choisi par le journaliste)
+    # determine ici : la derniere version, son fichier, son chemin, la provenance
+
+    with fabrique_session() as session:
+        dataset = session.query(Dataset).filter_by(id=dataset_id).first()
+        if dataset is None:
+            return {"code": "clarification", "message": "ce dataset n'existe pas"}
+
+        version = session.query(VersionDataset).filter_by(dataset_id=dataset.id).order_by(VersionDataset.numero.desc()).first() # la plus grande = la plus recente
+        if version is None:
+            return {"code": "clarification", "message": "ce dataset n'a pas encore de version"}
+
+        fichier = session.query(FichierBrut).filter_by(id=version.fichier_brut_id).first()
+        source = session.query(Source).filter_by(id=dataset.source_id).first()
+
+        if calculer_empreinte(fichier.chemin) != fichier.empreinte: # le fichier a-t-il ete touche depuis le depot ?
+            logging.error(f"le fichier {fichier.chemin} ne correspond plus a son empreinte du depot")
+            return {"code": "indisponible", "message": "service momentanément indisponible"}
+
+        resultat = construire_contexte(fichier.chemin) # ta fonction, inchangee
+        if resultat["code"] != "succes":
+            return resultat
+
+        resultat["provenance"] = {
+            "source": source.nom,
+            "dataset": dataset.nom,
+            "version": version.numero,
+            "periode": version.periode,
+            "fichier": fichier.nom_fichier,
+            "empreinte": fichier.empreinte,
+        }
+        return resultat
+
+def lister_datasets():
+    # rien ne vient de l'exterieur : on liste ce qu'il y a dans le depot
+    liste = []
+    with fabrique_session() as session:
+        for dataset in session.query(Dataset).all():
+            source = session.query(Source).filter_by(id=dataset.source_id).first()
+            version = session.query(VersionDataset).filter_by(dataset_id=dataset.id).order_by(VersionDataset.numero.desc()).first()
+            liste.append({
+                "dataset_id": dataset.id,
+                "dataset": dataset.nom,
+                "source": source.nom,
+                "derniere_version": version.numero if version else None,
+                "periode": version.periode if version else None,
+            })
+    return liste
