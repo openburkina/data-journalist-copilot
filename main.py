@@ -1,14 +1,24 @@
 #point d'entree de l'API
+import logging
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
 
+from app.calculateur import calculer
 from app.bdd.depot import lister_datasets, recuperer_catalogue, recuperer_infos_dataset
 from app.orchestrateur import traitement_question
 from app.reponse import construire_reponse
 from app.config import CODES_METIER_ET_HTTP
 
 app = FastAPI()
+
+PAGE = Path(__file__).parent / "static" / "index.html" # l'interface, dans app/static/
+
+@app.get("/", include_in_schema=False) # http://127.0.0.1:8000/ affiche l'interface
+def accueil():
+    return FileResponse(PAGE)
 
 class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout seul (code 422) si la question manque ou si un champ n'a pas le bon type
     question: str
@@ -47,5 +57,11 @@ def poser_question(demande: Demande):
     if resultat["code"] == "succes":
         contenu["spec"] = resultat["spec"]
         contenu["provenance"] = resultat["provenance"]
+        # 5. le calcul est fait par le programme, a partir de la spec validee
+        try:
+            contenu["resultat"] = calculer(resultat["spec"])
+        except Exception: # si le calcul plante, on garde quand meme la spec et la provenance
+            logging.exception("erreur pendant le calcul")
+            contenu["resultat"] = {"calcule": False, "raison": "le calcul a échoué"}
 
     return JSONResponse(status_code=CODES_METIER_ET_HTTP[resultat["code"]], content=contenu)
