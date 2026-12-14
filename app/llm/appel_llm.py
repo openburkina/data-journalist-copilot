@@ -1,13 +1,14 @@
 #sert a appeler le llm
+import json
 import requests
 from app.llm.prompt_llm  import PROMPT_SYSTEM
 from app.config import API_KEY,API_URL,TIMEOUT_SECONDES,MODELE_LLM
 
 
-def appel_llm(question,context,erreur=None):
+def appel_llm(question,catalogue,erreur=None):
     #Ce bloc permet d'ajouter un message d'erreur au content du post s'il y'a Value Error aux essais precedents
-    texte_user = f"Contexte du dataset : {context}\n\nQuestion : {question}"
-    if erreur:
+    texte_user = f"Catalogue des datasets : {json.dumps(catalogue, ensure_ascii=False)}\n\nQuestion : {question}" # json.dumps ecrit le catalogue en vrai JSON (null, pas None), ensure_ascii=False garde les accents
+    if erreur: 
         texte_user+=f"\n\nTa réponse précédente a été rejetée : {erreur}"
 
 

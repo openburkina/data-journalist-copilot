@@ -123,3 +123,41 @@ def lister_datasets():
                 "feuille": version.feuille if version else None,
             })
     return liste
+
+def recuperer_catalogue(dataset_id=None):
+    # vient de l'exterieur : dataset_id, facultatif (le journaliste l'envoie s'il a deja choisi son dataset)
+    # determine ici : la liste des datasets possibles avec leurs colonnes. Elles sont lues dans la BDD (enregistrees au depot), on ne relit pas les fichiers
+
+    catalogue = []
+    with fabrique_session() as session:
+        if dataset_id is None:
+            datasets = session.query(Dataset).order_by(Dataset.id).all() # pas de choix du journaliste : tous les datasets du depot, le LLM choisira
+        else:
+            datasets = session.query(Dataset).filter_by(id=dataset_id).all() # une liste avec 0 ou 1 dataset
+            if not datasets:
+                return {"code": "clarification", "message": "ce dataset n'existe pas"}
+
+        for dataset in datasets:
+            version = session.query(VersionDataset).filter_by(dataset_id=dataset.id).order_by(VersionDataset.numero.desc()).first() # la plus recente
+            if version is None: # un dataset sans version ne peut pas etre interroge
+                if dataset_id is not None: # le journaliste l'a choisi : on le lui dit
+                    return {"code": "clarification", "message": "ce dataset n'a pas encore de version"}
+                continue # sinon on le saute simplement
+
+            source = session.query(Source).filter_by(id=dataset.source_id).first()
+            entree = {
+                "dataset_id": dataset.id,
+                "nom": dataset.nom,
+                "source": source.nom,
+                "periode": version.periode,
+                "colonnes": version.colonnes, # {"nom de colonne": "type pandas"}, enregistre au depot
+            }
+            if dataset.description: # la description est facultative, on ne l'envoie au LLM que si elle existe
+                entree["description"] = dataset.description
+            catalogue.append(entree)
+
+    if not catalogue: # aucun dataset avec une version : le journaliste n'y peut rien
+        logging.error("le catalogue est vide : aucun dataset avec une version dans le depot")
+        return {"code": "indisponible", "message": "service momentanément indisponible"}
+
+    return {"code": "succes", "catalogue": catalogue}

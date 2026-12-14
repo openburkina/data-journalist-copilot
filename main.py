@@ -3,16 +3,16 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app.bdd.depot import lister_datasets, recuperer_infos_dataset
+from app.bdd.depot import lister_datasets, recuperer_catalogue, recuperer_infos_dataset
 from app.orchestrateur import traitement_question
 from app.reponse import construire_reponse
 from app.config import CODES_METIER_ET_HTTP
 
 app = FastAPI()
 
-class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout seul (code 422) si un champ manque ou n'a pas le bon type
+class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout seul (code 422) si la question manque ou si un champ n'a pas le bon type
     question: str
-    dataset_id: int
+    dataset_id: int | None = None # facultatif : si le journaliste le donne, on interroge ce dataset. Sinon le LLM choisit dans le catalogue
 
 @app.get("/datasets") # une requete GET sur /datasets appelle cette fonction
 def liste_datasets():
@@ -20,16 +20,24 @@ def liste_datasets():
 
 @app.post("/question")
 def poser_question(demande: Demande):
-    # 1. on recupere les infos du dataset choisi (colonnes, echantillon, provenance)
-    infos = recuperer_infos_dataset(demande.dataset_id)
+    # 1. on recupere le catalogue : un seul dataset si le journaliste l'a choisi, sinon tous les datasets du depot
+    catalogue = recuperer_catalogue(demande.dataset_id)
 
-    # 2. si ca echoue, on s'arrete ici avec ce code. Sinon le LLM propose une spec, validee par le backend
-    if infos["code"] != "succes":
-        resultat = infos
+    # 2. si ca echoue, on s'arrete ici avec ce code. Sinon le LLM choisit le dataset (s'il y en a plusieurs) et propose une spec, validee par le backend
+    if catalogue["code"] != "succes":
+        resultat = catalogue
     else:
-        resultat = traitement_question(demande.question, infos["contexte"])
+        resultat = traitement_question(demande.question, catalogue["catalogue"])
 
-    # 3. on construit la phrase de reponse
+    # 3. la spec est validee : on lit le fichier du dataset choisi (controle de l'empreinte) pour avoir sa provenance
+    if resultat["code"] == "succes":
+        infos = recuperer_infos_dataset(resultat["spec"]["dataset_id"])
+        if infos["code"] != "succes":
+            resultat = infos
+        else:
+            resultat["provenance"] = infos["provenance"] # d'ou viennent les donnees
+
+    # 4. on construit la phrase de reponse
     try:
         phrase = construire_reponse(resultat)
     except RuntimeError: # code inattendu
@@ -38,6 +46,6 @@ def poser_question(demande: Demande):
     contenu = {"code": resultat["code"], "reponse": phrase}
     if resultat["code"] == "succes":
         contenu["spec"] = resultat["spec"]
-        contenu["provenance"] = infos["provenance"] # d'ou viennent les donnees
+        contenu["provenance"] = resultat["provenance"]
 
     return JSONResponse(status_code=CODES_METIER_ET_HTTP[resultat["code"]], content=contenu)

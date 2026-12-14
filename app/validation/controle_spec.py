@@ -1,7 +1,10 @@
 # verifier la reponse du llm
 import json
+import datetime
+from pydantic import ValidationError
 
-CHAMPS_AUTORISES={"intent","metric","group_by","limit"}
+from app.modele_spec import AnalysisSpec, OPERATEURS_PAR_TYPE, TYPES_PAR_AGGREGATION, type_de_colonne
+
 
 def valider_format_spec(texte): # verifie que  la spec extraite est bien du json avant de  convertir en dict
 
@@ -14,35 +17,159 @@ def valider_format_spec(texte): # verifie que  la spec extraite est bien du json
 
 
 
-def valider_contenu_spec(spec, colonnes=None): #verifie que le dict contient tout les champs et que les valeurs sont du bon type. Si colonnes est donne, verifie aussi que metric et group_by sont de vraies colonnes
-    if not isinstance(spec,dict):
-        raise ValueError("La spec doit etre un objet  json (dict) ,pas un nombre/ une liste")
+def valider_refus(spec_dict): # le LLM peut refuser de repondre (aucun dataset ne convient, question ambigue...) en ecrivant {"refus": "la raison"}
+    # vient de l'exterieur : spec_dict, ce que le LLM a ecrit, deja converti en dict
+    # determine ici : la raison du refus si c'est un refus, None si c'est une spec normale
+    if not isinstance(spec_dict, dict) or "refus" not in spec_dict: # isinstance d'abord : "refus" in 42 planterait
+        return None
 
-    elements_en_trop= set( spec.keys() ) -  CHAMPS_AUTORISES # A-B, soustraction entre deux ensembles renvoi ce qu'il y'a dans A mais pas dans B
-    if elements_en_trop:
-        raise ValueError(f"ces elements { sorted(elements_en_trop )} ne font pas partie de la spec")
+    if set(spec_dict) != {"refus"} or type(spec_dict["refus"]) is not str or not spec_dict["refus"].strip(): # un refus ne contient que le champ refus, avec un vrai texte
+        raise ValueError("un refus s'ecrit uniquement {\"refus\": \"la raison en une phrase\"}")
 
-    manquants = CHAMPS_AUTORISES - set(spec) # Tout ce qu'il y'a dans champs autorise et que y'a pas dans la spec est manquant
-    if manquants:
-        raise ValueError(f"champs manquants : {sorted(manquants)}")
+    return spec_dict["refus"].strip()
 
-    if spec["group_by"] is not None and type(spec["group_by"]) is not str:
-        raise ValueError("spec['group_by'] doit être un string ou null")
 
-    if spec["limit"]  is not None :
-        if type( spec["limit"] ) is not int :
-            raise ValueError(" spec ['limit'] doit etre un entier >=1 ou null " )
 
-        if  spec["limit"] < 1 :
-            raise ValueError("spec['limit'] doit être un entier >= 1")
+def lire_erreurs_pydantic(e): # transforme l'erreur de pydantic (longue, en anglais) en texte court que le LLM peut comprendre
+    # vient de l'exterieur : e, une ValidationError de pydantic
+    # determine ici : un texte avec toutes les erreurs d'un coup
+    messages = []
+    for erreur in e.errors(): # une erreur par champ fautif
+        champ = ".".join(str(morceau) for morceau in erreur["loc"]) # ex: filters.0.operator (le 0 = le 1er filtre)
+        if erreur["type"] == "missing":
+            messages.append(f"champ manquant : {champ}")
+        elif erreur["type"] == "extra_forbidden":
+            messages.append(f"champ interdit : {champ}")
+        elif champ == "": # l'erreur porte sur toute la spec, pas sur un champ
+            messages.append("la spec doit etre un objet JSON, pas un nombre, un texte ou une liste")
+        else:
+            messages.append(f"{champ} : {erreur['msg']}")
+    return " ; ".join(messages)
 
-    if colonnes is not None: # les colonnes du dataset, ex: {"region": "object", "montant": "int64"}
-        if type(spec["metric"]) is not str:
-            raise ValueError("spec['metric'] doit etre un string")
-        if spec["metric"] not in colonnes:
-            raise ValueError(f"metric '{spec['metric']}' n'existe pas dans le dataset. Colonnes possibles : {list(colonnes)}")
-        if spec["group_by"] is not None and spec["group_by"] not in colonnes:
-            raise ValueError(f"group_by '{spec['group_by']}' n'existe pas dans le dataset. Colonnes possibles : {list(colonnes)}")
+
+
+def valider_schema_spec(spec): # filtre 1 : la forme. Les champs sont-ils tous la, sans champ en trop, avec le bon type ? (c'est pydantic qui verifie)
+    # vient de l'exterieur : spec, le dict ecrit par le LLM
+    # determine ici : la spec complete en dict (les champs facultatifs absents sont remplis avec leur valeur par defaut)
+    try:
+        spec_modele = AnalysisSpec.model_validate(spec) # dict -> objet AnalysisSpec, leve ValidationError si la forme est fausse
+    except ValidationError as e: # ValidationError est deja une sous-classe de ValueError, on la convertit pour avoir un message court
+        raise ValueError(lire_erreurs_pydantic(e)) from e
+
+    return spec_modele.model_dump() # objet -> dict, pour que la suite du code travaille avec des dicts comme avant
+
+
+
+def chercher_dataset(catalogue, dataset_id): # renvoie le dataset du catalogue qui a cet id, None s'il n'y est pas
+    for dataset in catalogue:
+        if dataset["dataset_id"] == dataset_id:
+            return dataset
+    return None
+
+
+
+def verifier_valeur(valeur, type_colonne): # la valeur d'un filtre a-t-elle le bon type pour cette colonne ?
+    # vient de l'exterieur : la valeur ecrite par le LLM, et le type de la colonne ("texte", "numerique" ou "date")
+    # determine ici : un message d'erreur, ou None si tout va bien
+    if type_colonne == "texte":
+        if type(valeur) is not str:
+            return "value doit etre un texte (entre guillemets) car la colonne est du texte"
+
+    elif type_colonne == "numerique":
+        if type(valeur) not in (int, float): # type() et pas isinstance : isinstance(True, int) vaut True
+            return "value doit etre un nombre (sans guillemets) car la colonne est numerique"
+
+    elif type_colonne == "date":
+        if type(valeur) is not str:
+            return "value doit etre une date ecrite en texte, au format AAAA-MM-JJ"
+        try:
+            datetime.date.fromisoformat(valeur) # leve ValueError si ce n'est pas une vraie date (ex: 2023-13-45)
+        except ValueError:
+            return f"value '{valeur}' n'est pas une date valide au format AAAA-MM-JJ"
+
+    return None
+
+
+
+def valider_metier_spec(spec, catalogue): # filtre 2 : le sens. La spec est bien ecrite (filtre 1), mais a-t-elle du sens pour ce dataset ?
+    # vient de l'exterieur : spec (le dict complet rendu par valider_schema_spec) et catalogue (la liste des datasets possibles)
+    # determine ici : si le dataset existe, si les colonnes existent, si chaque operation est permise sur le type de sa colonne
+
+    dataset = chercher_dataset(catalogue, spec["dataset_id"])
+    if dataset is None: # monde ferme : le LLM ne peut citer qu'un dataset qui existe dans le catalogue
+        ids_possibles = [d["dataset_id"] for d in catalogue]
+        raise ValueError(f"dataset_id {spec['dataset_id']} n'existe pas dans le catalogue. dataset_id possibles : {ids_possibles}")
+
+    colonnes = dataset["colonnes"] # ex: {"region": "str", "montant": "int64"}
+    erreurs = [] # on garde toutes les erreurs pour les renvoyer d'un coup au LLM, pas une par essai
+    colonne_inconnue = False # passe a True des qu'une colonne n'existe pas, pour donner au LLM la liste des vraies colonnes
+
+    # 1. metric : la colonne sur laquelle on calcule
+    metric = spec["metric"]
+    aggregation = spec["aggregation"]
+    if metric is None:
+        if aggregation != "count": # compter des lignes n'a pas besoin de colonne, une somme si
+            erreurs.append(f"metric est obligatoire avec aggregation '{aggregation}' (null n'est permis qu'avec 'count')")
+    elif metric not in colonnes:
+        erreurs.append(f"metric '{metric}' n'existe pas dans le dataset {spec['dataset_id']}")
+        colonne_inconnue = True
+    else:
+        type_metric = type_de_colonne(colonnes[metric])
+        if type_metric not in TYPES_PAR_AGGREGATION[aggregation]:
+            erreurs.append(f"aggregation '{aggregation}' impossible sur '{metric}' : cette colonne est de type {colonnes[metric]} ({type_metric}), il faut une colonne {' ou '.join(TYPES_PAR_AGGREGATION[aggregation])}")
+
+    # 2. group_by : les colonnes de regroupement
+    for colonne in spec["group_by"]:
+        if colonne not in colonnes:
+            erreurs.append(f"group_by '{colonne}' n'existe pas dans le dataset {spec['dataset_id']}")
+            colonne_inconnue = True
+    if len(set(spec["group_by"])) != len(spec["group_by"]): # un set enleve les doublons : s'il est plus court, une colonne est ecrite deux fois
+        erreurs.append("group_by contient deux fois la meme colonne")
+
+    # 3. les regles propres a chaque famille d'analyse (intent)
+    intent = spec["intent"]
+    if intent == "rank":
+        if not spec["group_by"]: # une liste vide est consideree comme fausse
+            erreurs.append("rank demande au moins une colonne dans group_by (on classe des groupes)")
+        if spec["order"] is None:
+            erreurs.append("rank demande order : 'desc' (du plus grand au plus petit) ou 'asc'")
+
+    if intent == "trend":
+        if len(spec["group_by"]) != 1:
+            erreurs.append("trend demande exactement une colonne de date dans group_by")
+        elif spec["group_by"][0] in colonnes and type_de_colonne(colonnes[spec["group_by"][0]]) != "date": # si la colonne n'existe pas, c'est deja signale plus haut
+            erreurs.append(f"trend demande une colonne de date dans group_by, mais '{spec['group_by'][0]}' est de type {colonnes[spec['group_by'][0]]}")
+        if spec["period"] is None:
+            erreurs.append("trend demande period : 'annee', 'trimestre' ou 'mois'")
+        if spec["order"] is not None:
+            erreurs.append("trend est deja classe par date : order doit etre null")
+        if spec["limit"] is not None:
+            erreurs.append("trend ne prend pas de limit : limit doit etre null")
+
+    if intent != "trend" and spec["period"] is not None:
+        erreurs.append("period sert seulement avec trend : period doit etre null")
+
+    # 4. les filtres : la colonne existe, l'operateur est permis pour son type, la valeur a le bon type
+    for i, filtre in enumerate(spec["filters"]): # enumerate donne le numero du filtre (0, 1, 2...) en plus du filtre
+        nom_filtre = f"filters[{i}]"
+        if filtre["column"] not in colonnes:
+            erreurs.append(f"{nom_filtre} : la colonne '{filtre['column']}' n'existe pas dans le dataset {spec['dataset_id']}")
+            colonne_inconnue = True
+            continue # sans colonne, pas de type : on ne peut pas verifier le reste de ce filtre
+
+        type_filtre = type_de_colonne(colonnes[filtre["column"]])
+        if filtre["operator"] not in OPERATEURS_PAR_TYPE[type_filtre]:
+            erreurs.append(f"{nom_filtre} : l'operateur '{filtre['operator']}' n'est pas permis sur '{filtre['column']}' (type {type_filtre}). Operateurs permis : {OPERATEURS_PAR_TYPE[type_filtre]}")
+
+        erreur_valeur = verifier_valeur(filtre["value"], type_filtre)
+        if erreur_valeur is not None:
+            erreurs.append(f"{nom_filtre} : {erreur_valeur}")
+
+    if colonne_inconnue:
+        erreurs.append(f"colonnes du dataset {spec['dataset_id']} : {list(colonnes)}") # la liste est donnee une seule fois, a la fin
+
+    if erreurs:
+        raise ValueError(" ; ".join(erreurs))
 
     return spec
 
@@ -53,20 +180,52 @@ def valider_contenu_spec(spec, colonnes=None): #verifie que le dict contient tou
 
 
 if __name__ == "__main__":
-    specs_a_tester = [
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": 5}',     # valide
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": true}',  # limit bool
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": "5"}',   # limit texte
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": 5, "couleur": "bleu"}',  # champ en trop
-        '42',                                                                          # pas un objet
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": null}',
-        '{"intent": "total", "metric": "montant", "group_by": null, "limit": 0}',  # doit être rejeté
-        '{"intent": "total", "metric": "montant", "limit": 5}',  # group_by manquant
+    catalogue = [
+        {"dataset_id": 1, "nom": "Ventes", "colonnes": {"region": "str", "montant": "int64", "date_vente": "datetime64[ns]"}},
+        {"dataset_id": 2, "nom": "Employes", "colonnes": {"service": "str", "salaire": "float64"}},
     ]
-    for texte in specs_a_tester:
+    specs_a_tester = [
+        # ---- ceux-la doivent passer
+        ("OK : somme par region",       '{"intent": "aggregate", "dataset_id": 1, "aggregation": "sum", "metric": "montant", "group_by": ["region"], "filters": [], "period": null, "order": null, "limit": null}'),
+        ("OK : champs facultatifs absents", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count"}'),
+        ("OK : top 3",                  '{"intent": "rank", "dataset_id": 1, "aggregation": "count", "metric": null, "group_by": ["region"], "order": "desc", "limit": 3}'),
+        ("OK : evolution par mois",     '{"intent": "trend", "dataset_id": 1, "aggregation": "count", "group_by": ["date_vente"], "period": "mois"}'),
+        ("OK : filtres texte et dates", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "mean", "metric": "montant", "filters": [{"column": "region", "operator": "contains", "value": "Nord"}, {"column": "date_vente", "operator": ">=", "value": "2023-01-01"}]}'),
+        ("OK : l'autre dataset",        '{"intent": "aggregate", "dataset_id": 2, "aggregation": "mean", "metric": "salaire", "group_by": ["service"]}'),
+        ("OK : refus",                  '{"refus": "aucun dataset ne contient le PIB"}'),
+        # ---- rejetes par le filtre 1 (la forme)
+        ("schema : champ en trop",      '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "couleur": "bleu"}'),
+        ("schema : intent manquant",    '{"dataset_id": 1, "aggregation": "count"}'),
+        ("schema : intent inconnu",     '{"intent": "describe", "dataset_id": 1, "aggregation": "count"}'),
+        ("schema : limit en texte",     '{"intent": "rank", "dataset_id": 1, "aggregation": "count", "group_by": ["region"], "order": "desc", "limit": "5"}'),
+        ("schema : limit = 0",          '{"intent": "rank", "dataset_id": 1, "aggregation": "count", "group_by": ["region"], "order": "desc", "limit": 0}'),
+        ("schema : group_by en texte",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "group_by": "region"}'),
+        ("schema : operateur inconnu",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "filters": [{"column": "region", "operator": "like", "value": "N"}]}'),
+        ("schema : pas un objet",       '42'),
+        ("schema : refus mal ecrit",    '{"refus": "non", "intent": "rank"}'),
+        # ---- rejetes par le filtre 2 (le sens)
+        ("metier : dataset inconnu",    '{"intent": "aggregate", "dataset_id": 9, "aggregation": "count"}'),
+        ("metier : metric inexistant",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "sum", "metric": "salaire"}'),
+        ("metier : somme d'un texte",   '{"intent": "aggregate", "dataset_id": 1, "aggregation": "sum", "metric": "region"}'),
+        ("metier : somme sans metric",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "sum"}'),
+        ("metier : rank sans group_by ni order", '{"intent": "rank", "dataset_id": 1, "aggregation": "count"}'),
+        ("metier : trend sur du texte", '{"intent": "trend", "dataset_id": 1, "aggregation": "count", "group_by": ["region"], "period": "mois"}'),
+        ("metier : trend avec order+limit", '{"intent": "trend", "dataset_id": 1, "aggregation": "count", "group_by": ["date_vente"], "period": "mois", "order": "asc", "limit": 3}'),
+        ("metier : period sans trend",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "period": "mois"}'),
+        ("metier : filtre contains sur un nombre", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "filters": [{"column": "montant", "operator": "contains", "value": 5}]}'),
+        ("metier : filtre nombre en texte", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "filters": [{"column": "montant", "operator": ">", "value": "5"}]}'),
+        ("metier : filtre date mal ecrite", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "filters": [{"column": "date_vente", "operator": ">=", "value": "2023-13-45"}]}'),
+        ("metier : filtre colonne inexistante", '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "filters": [{"column": "pays", "operator": "=", "value": "BF"}]}'),
+    ]
+    for nom, texte in specs_a_tester:
         try:
             spec = valider_format_spec(texte)
-            valider_contenu_spec(spec)
-            print("OK     :", texte,"=",spec)
+            raison = valider_refus(spec)
+            if raison is not None:
+                print(f"{nom:45} -> REFUS  : {raison}")
+                continue
+            spec = valider_schema_spec(spec)
+            spec = valider_metier_spec(spec, catalogue)
+            print(f"{nom:45} -> OK")
         except ValueError as e:
-            print("REJETÉ :", e)
+            print(f"{nom:45} -> REJETÉ : {e}")
