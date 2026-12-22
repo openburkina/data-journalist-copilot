@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.calculateur import calculer
 from app.bdd.depot import lister_datasets, recuperer_catalogue, recuperer_infos_dataset
+from app.bdd.depot_documents import lister_documents, recuperer_chunks
 from app.orchestrateur import traitement_question
 from app.reponse import construire_reponse
 from app.config import CODES_METIER_ET_HTTP
@@ -27,6 +28,15 @@ class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout s
 @app.get("/datasets") # une requete GET sur /datasets appelle cette fonction
 def liste_datasets():
     return lister_datasets()
+
+@app.get("/documents") # les PDF deposes dans le depot
+def liste_documents():
+    return lister_documents()
+
+@app.get("/documents/{document_id}/chunks") # le texte d'un document, decoupe. ?page=3 pour une seule page
+def chunks_du_document(document_id: int, page: int | None = None): # FastAPI refuse tout seul (422) si document_id n'est pas un entier
+    resultat = recuperer_chunks(document_id, page)
+    return JSONResponse(status_code=CODES_METIER_ET_HTTP[resultat["code"]], content=resultat)
 
 @app.post("/question")
 def poser_question(demande: Demande):

@@ -1,5 +1,5 @@
 #sert a definir la BDD
-from sqlalchemy import Column, Integer, String, DateTime, JSON, ForeignKey, func
+from sqlalchemy import Column, Integer, String, Text, DateTime, JSON, ForeignKey, func
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base() # la classe de depart, toutes nos tables vont en heriter
@@ -45,3 +45,25 @@ class VersionDataset(Base):
 #Deux colonnes à retenir :
     #numero : quand un nouveau fichier arrive pour le même dataset, on crée la version 2, sans toucher à la version 1. On garde l'historique.
     #colonnes (type JSON) : une colonne qui stocke un petit dictionnaire, ici le nom et le type de chaque colonne du fichier. Le Traducteur en aura besoin pour savoir quelles colonnes existent avant de proposer une analyse.
+
+class Document(Base):
+    __tablename__ = "document"
+    id = Column(Integer, primary_key=True)
+    fichier_brut_id = Column(Integer, ForeignKey("fichier_brut.id"), nullable=False) # le PDF d'origine, range dans fichier_brut comme les CSV et les Excel (sa source, son empreinte)
+    titre = Column(String, nullable=False) # le titre inscrit dans le PDF, sinon le nom du fichier
+    periode = Column(String) # facultatif, ex: 2020
+    nombre_pages = Column(Integer, nullable=False)
+    nombre_pages_sans_texte = Column(Integer, nullable=False) # pages ou on n'a pas pu lire de texte (souvent des scans). 0 = tout le PDF a ete lu
+    cree_le = Column(DateTime, server_default=func.now())
+
+class Chunk(Base):
+    __tablename__ = "chunk"
+    id = Column(Integer, primary_key=True)
+    document_id = Column(Integer, ForeignKey("document.id"), nullable=False) # de quel document vient ce morceau
+    numero = Column(Integer, nullable=False) # 1, 2, 3... l'ordre du morceau dans le document
+    page = Column(Integer, nullable=False) # la page du PDF d'ou vient le texte (un chunk ne passe jamais d'une page a l'autre). Sert a citer la source
+    texte = Column(Text, nullable=False) # Text et pas String : un chunk peut faire plusieurs centaines de caracteres
+    nombre_caracteres = Column(Integer, nullable=False)
+    cree_le = Column(DateTime, server_default=func.now())
+#Un chunk est un morceau de texte d'un document, assez petit pour etre retrouve et cite avec sa page.
+    #Plus tard, chaque chunk recevra un vecteur (pgvector) pour que la recherche trouve les chunks qui parlent de la question.

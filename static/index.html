@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Data Copilot</title>
+<meta name="description" content="Posez une question sur des données publiques et lisez la réponse avec son fichier d'origine.">
+<meta name="theme-color" content="#15110e">
+<script>try{var t=localStorage.getItem("odc_theme");if(t==="clair"||t==="sombre")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%2315110e%22/%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2294%22%20height%3D%2294%22%20rx%3D%2216%22%20fill%3D%22none%22%20stroke%3D%22%23f2ece2%22%20stroke-width%3D%223%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2210%22%20fill%3D%22%23f27a5e%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%226%22%20fill%3D%22%23f2ece2%22/%3E%3Ccircle%20cx%3D%2278%22%20cy%3D%2222%22%20r%3D%226%22%20fill%3D%22%23f2ece2%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2278%22%20r%3D%226%22%20fill%3D%22%23f2ece2%22/%3E%3Ccircle%20cx%3D%2278%22%20cy%3D%2278%22%20r%3D%226%22%20fill%3D%22%23f2ece2%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============ couleurs, espacements, courbes : tout est decide ici une seule fois ============ */
+:root{
+  --fond:#15110e; --s1:#1f1a16; --s2:#2b241e; --s3:#362d25;
+  --trait:#3c332b; --trait2:#7a6f63;
+  --texte:#f2ece2; --texte2:#bdb2a3; --texte3:#a0968a;
+  --laterite:#c8412a; --laterite2:#f27a5e; --ocre:#e0a93b; --sauge:#8ccba8; --rouge:#e0553f;
+  --papier:#f3f0e9; --papier2:#e4dfd3; --encre:#1a1715; --encre2:#5b544b; --laterite-papier:#a8341f;
+  --verre:rgba(31,26,22,.86); --ombre-papier:rgba(0,0,0,.7); --trait-papier:transparent;
+  --entree:cubic-bezier(.2,.9,.25,1); --ressort:cubic-bezier(.34,1.56,.64,1);
+  color-scheme:dark;
+}
+/* le mode clair : meme structure, memes noms, autres valeurs. "clair" force, "sombre" force, sinon on suit l'appareil */
+:root[data-theme="clair"]{
+  --fond:#f6f2ea; --s1:#fffdf8; --s2:#efe9dd; --s3:#e4dccd;
+  --trait:#ddd4c4; --trait2:#8c8172;
+  --texte:#1f1a16; --texte2:#51483f; --texte3:#6a6055;
+  --laterite:#c8412a; --laterite2:#b0341f; --ocre:#7d530c; --sauge:#2c7a52; --rouge:#b3361f;
+  --papier:#ffffff; --papier2:#efe9dd;
+  --verre:rgba(255,253,248,.9); --ombre-papier:rgba(60,40,20,.28); --trait-papier:#ddd4c4;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme="sombre"]):not([data-theme="clair"]){
+    --fond:#f6f2ea; --s1:#fffdf8; --s2:#efe9dd; --s3:#e4dccd;
+    --trait:#ddd4c4; --trait2:#8c8172;
+    --texte:#1f1a16; --texte2:#51483f; --texte3:#6a6055;
+    --laterite:#c8412a; --laterite2:#b0341f; --ocre:#7d530c; --sauge:#2c7a52; --rouge:#b3361f;
+    --papier:#ffffff; --papier2:#efe9dd;
+    --verre:rgba(255,253,248,.9); --ombre-papier:rgba(60,40,20,.28); --trait-papier:#ddd4c4;
+    color-scheme:light;
+  }
+}
+@keyframes monte{0%{opacity:0;transform:translateY(14px)}}
+@keyframes apparait{0%{opacity:0}}
+@keyframes pose{0%{transform:scale(.2) rotate(-24deg);opacity:0}}
+@keyframes vacille{0%,to{opacity:.25}50%{opacity:.9}}
+@keyframes onde{0%{transform:scale(.7);opacity:.75}to{transform:scale(2.3);opacity:0}}
+@keyframes tampon{0%{transform:scale(1.3)}55%{transform:scale(.95)}to{transform:scale(1)}}
+@keyframes remplit{0%{transform:scaleX(0)}}
+@keyframes feuille-monte{0%{transform:translateY(46px);opacity:0}}
+@keyframes tiret{0%,to{opacity:.2;transform:scaleX(.6)}50%{opacity:1;transform:scaleX(1)}}
+
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fond);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--laterite2);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.serif{font-family:"Newsreader",Georgia,serif}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.appui{transition:transform .15s var(--entree),background-color .2s,border-color .2s}
+.appui:active{transform:scale(.97)}
+.souple{flex:1 1 auto}
+.accent{color:var(--laterite2)}
+.sur-papier .accent{color:var(--laterite-papier)}
+.pale{color:var(--texte3)}
+
+/* ============ la page : menu a gauche, zone principale a droite ============ */
+.appli{position:relative;height:100vh;height:100dvh;min-height:560px;display:flex;background:var(--fond);color:var(--texte);font:400 15px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.principal{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+.haut{display:flex;align-items:center;gap:10px;padding:12px 14px 6px}
+.haut h1{flex:1 1 auto;min-width:0;margin:0;text-align:center;font:500 22px/1.2 "Newsreader",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rond{width:44px;height:44px;border-radius:50%;background:var(--s2);border:1px solid var(--trait);display:grid;place-items:center;flex:none}
+.defilement{flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 0 120px}
+.colonne{width:100%;max-width:760px;margin:0 auto;padding:0 18px}
+
+/* menu : un panneau qui glisse sur mobile, fixe sur grand ecran */
+.menu{position:absolute;z-index:30;left:0;top:0;bottom:0;width:min(88vw,332px);background:var(--s1);border-right:1px solid var(--trait);display:flex;flex-direction:column;padding:16px 12px 14px;overflow-y:auto;transform:translateX(-104%);visibility:hidden;transition:transform .38s var(--entree),visibility 0s .38s}
+.menu.ouvert{transform:none;visibility:visible;transition:transform .38s var(--entree),visibility 0s}
+.voile{position:absolute;inset:0;z-index:25;width:100%;height:100%;background:rgba(10,8,6,.62);opacity:0;pointer-events:none;transition:opacity .3s}
+.voile.actif{opacity:1;pointer-events:auto}
+.marque{display:flex;align-items:center;gap:12px;padding:4px 4px 14px}
+.marque-nom{font:600 20px/1.15 "Newsreader",serif}
+.marque-sous{font-size:13px;color:var(--texte2)}
+.rail-nav{display:none;flex-direction:column;gap:4px;margin:6px 0 10px}
+.rail{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:22px;color:var(--texte2);font-weight:500}
+.rail.actif{background:var(--s2);color:var(--texte)}
+.groupe-titre{margin:18px 6px 6px;font-size:13px;font-weight:600;color:var(--texte2)}
+.discussion{display:flex;align-items:center;border-radius:14px}
+.discussion.actif{background:var(--s2)}
+.discussion-ouvrir{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px 6px 12px;border-radius:14px}
+.discussion-titre{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.discussion-plus{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none;color:var(--texte2)}
+.pastille{width:8px;height:8px;border-radius:50%;background:var(--texte3);flex:none}
+.pastille.ok{background:var(--sauge)} .pastille.attention{background:var(--ocre)} .pastille.echec{background:var(--rouge)}
+.menu-vide{margin:6px 12px;font-size:13px;color:var(--texte3)}
+.ligne-menu{display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:6px 12px;border-radius:14px;color:var(--texte2);font-weight:500}
+
+/* boutons */
+.bouton-principal{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 20px;border-radius:24px;background:var(--laterite);color:#fff;font-size:15px;font-weight:600}
+.bouton-principal:hover{background:#b93a24}
+.bouton-second{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--s2);border:1px solid var(--trait);font-size:14px;font-weight:500}
+.bouton-second:hover{background:var(--s3)}
+.bandeau-hors-ligne{margin:4px 14px 0;padding:10px 14px;border-radius:14px;background:var(--s2);font-size:14px;display:flex;gap:10px;align-items:center;animation:monte .35s var(--entree)}
+
+/* ============ accueil ============ */
+.accueil{padding:18px 0 8px}
+.titre-accueil{margin:20px 0 6px;font:500 34px/1.12 "Newsreader",serif;letter-spacing:-.01em;max-width:560px}
+.sous-titre{margin:0 0 20px;font-size:17px;color:var(--texte2)}
+.exemples{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.exemple{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:22px;background:var(--s1);border:1px solid var(--trait);font-size:15px;line-height:1.35}
+.exemple:hover{background:var(--s2);border-color:var(--trait2)}
+.exemple.petit{font-size:14px}
+
+/* ============ zone de saisie ============ */
+.saisie{padding:0 14px 96px}
+.zone-saisie{max-width:760px;margin:0 auto;background:var(--verre);backdrop-filter:blur(16px);border:1px solid var(--trait2);border-radius:28px;padding:8px 8px 8px 18px;transition:box-shadow .2s,border-color .2s}
+.zone-saisie:focus-within{border-color:var(--laterite2);box-shadow:0 0 0 3px rgba(242,122,94,.28)}
+.champ{width:100%;min-height:44px;background:none;border:0;color:var(--texte);font:400 16px/1.4 "Instrument Sans",system-ui,sans-serif;padding:6px 0;outline:0}
+.champ::placeholder{color:var(--texte3)}
+.zone-saisie .champ:focus-visible,.carte-produire .champ:focus-visible{outline:0} /* l'anneau de focus est dessine par toute la zone de saisie */
+.rangee{display:flex;align-items:center;gap:6px}
+.bouton-plus{width:44px;height:44px;border-radius:50%;background:var(--s2);display:grid;place-items:center;color:var(--texte2);flex:none}
+.portee{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--s2);font-size:14px;font-weight:500;min-width:0}
+.portee span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.envoyer,.micro{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+.envoyer{background:var(--laterite);color:#fff}
+.micro{background:var(--papier);color:var(--encre)}
+.pied{max-width:760px;margin:8px auto 0;text-align:center;font-size:13px;color:var(--texte3)}
+
+/* ============ fil de la discussion ============ */
+.rang-question{display:flex;justify-content:flex-end;margin:22px 0 12px}
+.bulle-question{max-width:86%;padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--s2);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.papier{background:var(--papier);color:var(--encre);border-radius:24px;padding:22px 20px 16px;border:1px solid var(--trait-papier);box-shadow:0 22px 44px -22px var(--ombre-papier);animation:monte .5s var(--entree) backwards}
+.phrase-reponse{margin:0 0 14px;font:450 24px/1.3 "Newsreader",serif;letter-spacing:-.005em}
+.gros-chiffre{font:500 64px/1 "Newsreader",serif;margin:6px 0 18px;letter-spacing:-.02em}
+.gros-chiffre small{font-size:20px;font-weight:400;color:var(--encre2);margin-left:6px;letter-spacing:0}
+.barres{list-style:none;margin:6px 0 18px;padding:0;display:flex;flex-direction:column;gap:12px}
+.barre-ligne{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:5px}
+.barre-ligne span:first-child{min-width:0;overflow-wrap:anywhere}
+.barre-valeur{font-weight:600}
+.barre-piste{height:10px;border-radius:5px;background:var(--papier2);overflow:hidden}
+.barre-piste i{display:block;height:100%;border-radius:5px;background:var(--encre);transform-origin:left;animation:remplit .8s var(--entree) backwards}
+.barres li:first-child .barre-piste i{background:var(--laterite-papier)}
+.plus-de-lignes{margin:-6px 0 16px}
+.sans-calcul{margin:4px 0 16px;padding:14px 16px;border-radius:16px;border:1.5px dashed #b9b2a4;display:flex;flex-direction:column;gap:4px;color:var(--encre2)}
+.sans-calcul b{color:var(--encre);font-size:18px;font-weight:500}
+.bloc-source{border-top:1px solid #d9d3c6;padding-top:14px}
+.source-entete{display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap}
+.source-texte{flex:1 1 120px;min-width:0}
+.source-texte b{font-size:15px}
+.verifie{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;font-size:14px;color:var(--encre2)}
+.cachet{position:relative;display:inline-block;flex:none}
+.onde{position:absolute;inset:0;border-radius:16%;border:2px solid var(--laterite);opacity:0;pointer-events:none}
+.cachet.frais{animation:tampon .6s var(--entree)}
+.cachet.frais .onde{animation:onde .9s ease-out .15s backwards}
+.grille-infos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px;margin:14px 0 4px}
+.grille-infos div{min-width:0;display:flex;flex-direction:column}
+.grille-infos span{font-size:13px;color:var(--encre2)}
+.grille-infos b{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.bouton-preuve{white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;background:var(--encre);color:var(--papier);font-size:14px;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.action{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #cfc8b9;font-size:14px;font-weight:500;color:var(--encre)}
+.action:hover{background:var(--papier2)}
+.spec{margin:12px 0 0;padding:14px;border-radius:14px;background:var(--encre);color:#e9e3d6;font-size:13px;line-height:1.55;overflow-x:auto;white-space:pre}
+.carte-calme,.carte-attente,.carte-erreur{display:flex;gap:16px;padding:18px;border-radius:22px;background:var(--s1);border:1px solid var(--trait);animation:monte .4s var(--entree) backwards}
+.carte-calme,.carte-erreur{align-items:flex-start}
+.carte-attente{align-items:center}
+.carte-calme h3,.carte-erreur h3{margin:0 0 6px;font:500 20px/1.25 "Newsreader",serif}
+.carte-calme p,.carte-erreur p{margin:0 0 12px;color:var(--texte2)}
+.carte-erreur p{margin:0 0 12px;font-size:16px}
+.carte-attente .titre{font:400 20px/1.3 "Newsreader",serif}
+.tirets{display:flex;gap:6px;margin-top:8px}
+.tirets i{width:22px;height:4px;border-radius:2px;background:var(--laterite2);transform-origin:left;animation:tiret 1.1s ease-in-out infinite}
+.tirets i:nth-child(2){animation-delay:.15s} .tirets i:nth-child(3){animation-delay:.3s}
+.suggestions{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+
+/* ============ onglet analyses ============ */
+.idee{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;margin-bottom:10px;background:var(--s1);border:1px solid var(--trait)}
+.idee svg{color:var(--ocre)}
+.idee .texte{flex:1 1 auto;min-width:0;font-size:15px}
+.demarrer{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--papier);color:var(--encre);font-size:14px;font-weight:600}
+.groupe{margin-top:18px}
+.groupe h3{display:flex;gap:8px;margin:0 4px 8px;font-size:14px;font-weight:600;color:var(--texte2)}
+.groupe h3 .nombre{color:var(--texte3);font-weight:500}
+.liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ligne-analyse{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 14px;border-radius:20px;background:var(--s1);border:1px solid transparent}
+.ligne-analyse:hover{background:var(--s2);border-color:var(--trait)}
+.anneau{width:24px;height:24px;border-radius:50%;border:4px solid var(--texte3);flex:none}
+.anneau.pret{border-color:var(--sauge)}
+.anneau.plus-tard{border-color:var(--ocre);border-right-color:transparent}
+.anneau.precision{border-color:var(--laterite2)}
+.anneau.relancer{border-color:var(--rouge);border-style:dashed}
+.texte-ligne{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+.texte-ligne .q{font-size:15px;font-weight:500;line-height:1.3}
+.texte-ligne .etat{font-size:13px;color:var(--texte2)}
+.texte-ligne .lieu{font-size:13px;color:var(--texte3)}
+.veille{margin-top:22px;padding:16px;border-radius:22px;border:1.5px dashed var(--trait);display:flex;gap:14px;align-items:center}
+.veille svg{color:var(--ocre)}
+
+/* ============ onglet produire ============ */
+.carte-produire{padding:16px;border-radius:24px;margin-bottom:14px;background:var(--s1);border:1px solid var(--trait)}
+.carte-produire label{display:block;margin-bottom:6px;font:500 20px/1.3 "Newsreader",serif}
+.carte-constructeur{display:flex;align-items:center;gap:16px;width:100%;padding:16px;border-radius:24px;margin-bottom:14px;background:var(--papier);color:var(--encre)}
+.carte-constructeur .q{font:500 20px/1.2 "Newsreader",serif}
+.carte-constructeur .etat{font-size:13px;color:var(--encre2)}
+.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tuile{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:22px;background:var(--s1);border:1px solid var(--trait);min-height:150px}
+.tuile:hover{background:var(--s2)}
+.tuile .nom{font-weight:600;font-size:15px;line-height:1.25}
+.tuile .desc{font-size:13px;color:var(--texte2);line-height:1.35}
+.badge-bientot{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ocre);border:1px solid var(--trait2);border-radius:12px;padding:2px 10px}
+.tuile .badge-bientot{margin-top:auto;align-self:flex-start}
+
+/* ============ onglet depot ============ */
+.segments{display:flex;gap:4px;padding:4px;border-radius:26px;background:var(--s1);border:1px solid var(--trait);margin-bottom:14px}
+.segment{flex:1 1 0;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;text-align:center;color:var(--texte2);font-weight:500;font-size:14px;transition:background-color .25s,color .25s}
+.segment.actif{background:var(--s3);color:var(--texte)}
+.bande-depot{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.bande-depot .note-depot{flex:1 1 auto;color:var(--texte2);font-size:14px}
+.ligne-depot{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;border-radius:22px;background:var(--s1);border:1px solid transparent;margin-bottom:8px}
+.ligne-depot:hover{background:var(--s2);border-color:var(--trait)}
+.vide-depot{margin:14px 4px;color:var(--texte2)}
+.etapes{list-style:none;margin:6px 0 4px;padding:0}
+.etapes li{position:relative;display:flex;gap:14px;padding:0 0 18px}
+.etapes li::before{content:"";position:absolute;left:11px;top:26px;bottom:0;width:1.5px;background:var(--trait)}
+.etapes li:last-child{padding-bottom:4px}
+.etapes li:last-child::before{display:none}
+.etapes .rond-etape{width:24px;height:24px;border-radius:50%;flex:none;border:2px solid var(--sauge);display:grid;place-items:center;color:var(--sauge)}
+.etapes li.plus-tard .rond-etape{border:2px dashed var(--ocre);color:var(--ocre)}
+.etapes li.neutre .rond-etape{border-color:var(--texte3)}
+.etapes b{display:block;font-weight:600;font-size:15px}
+.etapes .detail{display:block;font-size:13px;color:var(--texte2);line-height:1.4}
+.bouton-etape{display:flex;gap:14px;text-align:left;width:100%}
+
+/* ============ navigation du bas (mobile) ============ */
+.barre-nav{position:absolute;z-index:20;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px}
+.nav{flex:1 1 auto;display:flex;gap:4px;padding:6px;border-radius:34px;background:var(--verre);backdrop-filter:blur(20px) saturate(1.2);border:1px solid var(--trait);box-shadow:0 14px 30px -14px var(--ombre-papier)}
+.onglet{flex:1 1 0;min-width:46px;height:52px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:26px;color:var(--texte2);overflow:hidden;transition:flex .45s var(--ressort),background-color .25s,color .25s}
+.onglet.actif{flex:2.4 1 0;background:var(--s3);color:var(--texte)}
+.onglet span{max-width:0;overflow:hidden;white-space:nowrap;font-size:14px;font-weight:600;transition:max-width .45s var(--entree)}
+.onglet.actif span{max-width:92px}
+.nouvelle-haut{display:none;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;background:var(--s2);border:1px solid var(--trait);font-size:14px;font-weight:600;flex:none}
+.nouvelle-haut.visible{display:inline-flex}
+
+/* ============ feuilles (fenetres qui montent du bas) ============ */
+.calque{position:absolute;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;animation:apparait .25s}
+.calque-fond{position:absolute;inset:0;width:100%;height:100%;background:rgba(10,8,6,.66)}
+.feuille{position:relative;z-index:1;width:100%;max-height:90%;overflow-y:auto;background:var(--s1);border:1px solid var(--trait);border-radius:28px 28px 0 0;padding:10px 20px 26px;animation:feuille-monte .42s var(--ressort)}
+.poignee{width:40px;height:4px;border-radius:2px;background:var(--trait);margin:4px auto 12px}
+.feuille-haut{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.feuille-haut h2{flex:1 1 auto;margin:0;font:500 26px/1.15 "Newsreader",serif;overflow-wrap:anywhere}
+.feuille h3{margin:20px 0 8px;font-size:14px;font-weight:600;color:var(--texte2)}
+.infos{display:grid;grid-template-columns:104px 1fr;gap:8px 14px;margin:8px 0 0;font-size:14px}
+.infos dt{color:var(--texte2)}
+.infos dd{margin:0;overflow-wrap:anywhere}
+.empreinte-grande{display:flex;gap:18px;align-items:center;margin:4px 0 8px}
+.empreinte{margin:6px 0 4px;font-size:14px;line-height:1.6;word-break:break-all}
+.note{margin:0;font-size:13px;color:var(--texte2)}
+.citation{margin:16px 0 0;padding:12px 14px;border-radius:14px;background:var(--s2);font-size:14px;line-height:1.5;user-select:text}
+.rangee-boutons{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.detail-spec summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px;color:var(--texte2)}
+.detail-spec .spec{margin-top:0}
+.liste-options{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.option{display:flex;align-items:center;gap:14px;min-height:56px;width:100%;padding:10px 14px;border-radius:18px;background:var(--s2);border:1px solid transparent}
+.option:hover{border-color:var(--trait);background:var(--s3)}
+.option.actif{border-color:var(--laterite2)}
+.option .coche{margin-left:auto;color:var(--laterite2)}
+.passage{padding:12px 14px;border-radius:16px;background:var(--s2);font-size:14px;line-height:1.5}
+.passage b{display:block;margin-bottom:4px;font-size:13px;font-weight:500;color:var(--texte2)}
+.pagination{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
+.reglage{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--trait)}
+.interrupteur{width:56px;height:32px;border-radius:16px;background:var(--s3);position:relative;flex:none;transition:background-color .25s}
+.interrupteur i{position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--texte);transition:transform .3s var(--ressort)}
+.interrupteur.actif{background:var(--laterite)}
+.interrupteur.actif i{transform:translateX(24px)}
+.bientot-boite{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:6px 0 4px}
+.bientot-boite h2{margin:0;font:500 28px/1.15 "Newsreader",serif}
+.bientot-boite p{margin:0;color:var(--texte2);font-size:16px;line-height:1.5}
+.champ-texte{width:100%;min-height:52px;padding:0 16px;border-radius:16px;background:var(--s2);border:1px solid var(--trait2);color:var(--texte);font:400 16px "Instrument Sans",sans-serif;margin-top:6px}
+.puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.puce{min-height:44px;padding:0 14px;border-radius:22px;background:var(--s2);border:1px solid var(--trait);font-size:14px;font-weight:500;display:inline-flex;align-items:center}
+.puce.actif{background:var(--laterite);border-color:var(--laterite);color:#fff}
+.explication{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--s2);font-size:14px;line-height:1.5}
+.toast{position:absolute;z-index:60;left:50%;bottom:110px;transform:translateX(-50%);max-width:88%;padding:12px 18px;border-radius:22px;background:var(--papier);color:var(--encre);font-size:14px;font-weight:600;box-shadow:0 16px 30px -12px rgba(0,0,0,.7);animation:monte .35s var(--entree)}
+
+/* mode econome : plus d'animation ni de flou */
+.appli.econome *,.appli.econome ::after,.appli.econome ::before{animation:none!important;transition:none!important;backdrop-filter:none!important}
+.appli.econome .zone-saisie,.appli.econome .nav{background:var(--s1)}
+
+/* grand ecran : le menu reste affiche, la navigation du bas disparait */
+@media (min-width:900px){
+  .menu{position:relative;transform:none;visibility:visible;flex:0 0 304px;width:304px;transition:none}
+  .burger,.bouton-fermer-menu,.barre-nav,.voile,.nouvelle-haut{display:none!important}
+  .rail-nav{display:flex}
+  .haut{padding:18px 28px 6px}
+  .haut h1{text-align:left;font-size:26px}
+  .colonne{padding:0 28px}
+  .defilement{padding-bottom:24px}
+  .saisie{padding:0 28px 18px}
+  .toast{bottom:40px}
+  .titre-accueil{font-size:44px;max-width:640px}
+  .exemples{flex-direction:row;flex-wrap:wrap}
+  .tuiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:760px){
+  .calque{align-items:center}
+  .feuille{width:min(580px,92%);border-radius:28px;max-height:88%}
+  .poignee{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,::after,::before{animation:none!important;transition:none!important}}
+
+/* ============ version 3 : accueil "Par ou commencer", panneau des donnees, comment c'est calcule ============ */
+.titre-section{margin:26px 4px 10px;font-size:14px;font-weight:600;color:var(--texte2)}
+.cartes-entree{display:flex;flex-direction:column;gap:8px}
+.carte-entree{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:12px 16px;border-radius:22px;background:var(--s1);border:1px solid var(--trait);text-align:left}
+.carte-entree:hover{background:var(--s2);border-color:var(--trait2)}
+.carte-entree .pastille-dessin{width:44px;height:44px;border-radius:50%;background:var(--s2);display:grid;place-items:center;color:var(--laterite2);flex:none}
+.carte-entree .texte-entree{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;gap:2px}
+.carte-entree .nom{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-weight:600;font-size:16px}
+.carte-entree .desc{font-size:14px;color:var(--texte2);line-height:1.35}
+.carte-entree .va{color:var(--texte3);flex:none}
+.panneau{display:none;flex:0 0 340px;width:340px;flex-direction:column;gap:8px;padding:20px 14px 18px;background:var(--s1);border-left:1px solid var(--trait);overflow-y:auto}
+.panneau.masque{display:none!important}
+.panneau h2{margin:0 6px;font:500 22px/1.2 "Newsreader",serif}
+.panneau .note{margin:0 6px 8px}
+.choix-donnees{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px;border-radius:18px;border:1px solid transparent;text-align:left}
+.choix-donnees:hover{background:var(--s2)}
+.choix-donnees.actif{background:var(--s2);border-color:var(--laterite2)}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--trait2);flex:none;margin-left:auto;position:relative}
+.choix-donnees.actif .radio{border-color:var(--laterite2)}
+.choix-donnees.actif .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--laterite2)}
+.badge-verifie{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--sauge);margin-top:2px}
+.manque{margin:12px 0 14px;padding:12px 14px;border-radius:16px;border:1.5px dashed var(--ocre);color:var(--texte);font-size:14px;line-height:1.45}
+.manque b{display:block;color:var(--ocre);font-size:13px;margin-bottom:3px}
+.boutons-carte{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.comment{margin:4px 0 14px;border-top:1px solid #d9d3c6}
+.comment>summary,.detail-spec>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-weight:600;font-size:15px;color:var(--encre)}
+.comment>summary::-webkit-details-marker,.detail-spec>summary::-webkit-details-marker{display:none}
+.comment .fleche{transition:transform .25s var(--entree)}
+.comment[open]>summary .fleche{transform:rotate(90deg)}
+.detail-spec>summary{font-size:14px;color:var(--encre2);padding-left:2px}
+.detail-spec .spec{margin-top:0}
+.papier .etapes li::before{background:#d9d3c6}
+.papier .etapes .rond-etape{border-color:#2c7a52;color:#2c7a52}
+.papier .etapes li.plus-tard .rond-etape{border-color:#8a5d0f;color:#8a5d0f}
+.papier .etapes .detail{color:var(--encre2)}
+.badge-papier{margin-left:8px;font-size:12px;font-weight:700;color:#7a5410}
+.etapes li.numero .rond-etape{border-color:var(--texte3);color:var(--texte2);font-size:12px;font-weight:700}
+.portee-mobile{display:inline-flex}
+@media (max-width:599px){#fantome{display:none}.titre-accueil{font-size:28px;margin-top:8px}.accueil .titre-section{margin-top:16px}}
+.portee-choisie{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:10px 12px 10px 16px;border-radius:20px;background:var(--s1);border:1px solid var(--laterite2)}
+.sujet{display:flex;flex-direction:column;gap:12px}
+.titre-sujet{margin:6px 0 0;font:500 30px/1.15 "Newsreader",serif}
+.lien-retour{display:inline-flex;align-items:center;gap:4px;min-height:44px;align-self:flex-start;color:var(--texte2);font-weight:500}
+.lien-retour svg{transform:rotate(180deg)}
+.rangee-sujet{display:flex;gap:8px}
+.champ-sujet{flex:1 1 auto;min-width:0;min-height:48px;padding:0 18px;border-radius:24px;background:var(--s1);border:1px solid var(--trait2);color:var(--texte);font:inherit}
+.champ-sujet:focus-visible{outline:0;border-color:var(--laterite2);box-shadow:0 0 0 3px rgba(242,122,94,.28)}
+.ligne-depot.avec-action{flex-wrap:wrap;cursor:default}
+.ligne-ouvrir{display:flex;align-items:center;gap:14px;flex:1 1 200px;min-width:0}
+.ligne-depot .bouton-principal.petit{min-height:44px;padding:0 18px;flex:0 0 auto;background:transparent;color:var(--laterite2);border:1.5px solid var(--laterite2)}
+.ligne-depot .bouton-principal.petit:hover{background:var(--s2)}
+.texte-ligne .raison{font-size:12px;color:var(--ocre);margin-top:2px}
+@media (min-width:1180px){.panneau{display:flex}.portee-mobile{display:none}}
+</style>
+</head>
+<body>
+<div class="appli" id="appli">
+
+  <!-- le menu : nouvelle discussion, sections, liste des discussions -->
+  <aside class="menu" id="menu" aria-label="Menu">
+    <div class="marque">
+      <span id="marque-sceau"></span>
+      <div class="souple" style="min-width:0">
+        <div class="marque-nom">Open Data Copilot</div>
+        <div class="marque-sous">Données publiques sourcées</div>
+      </div>
+      <button class="rond appui bouton-fermer-menu" id="fermer-menu" aria-label="Fermer le menu"></button>
+    </div>
+    <button class="bouton-principal appui" id="nouvelle-discussion"></button>
+    <nav class="rail-nav" id="rail-nav" aria-label="Sections"></nav>
+    <div class="groupe-titre">Discussions</div>
+    <div id="liste-discussions"></div>
+    <div class="souple"></div>
+    <button class="ligne-menu appui" id="reglages-menu" style="margin-top:14px">Réglages</button>
+  </aside>
+  <button class="voile" id="voile" tabindex="-1" aria-hidden="true"></button>
+
+  <!-- la zone principale -->
+  <main class="principal">
+    <header class="haut">
+      <button class="rond appui burger" id="burger" aria-label="Ouvrir le menu"></button>
+      <h1 id="titre-page">Questions</h1>
+      <button class="nouvelle-haut appui" id="nouvelle-haut"></button>
+      <button class="rond appui" id="reglages-haut" aria-label="Ouvrir les réglages"></button>
+    </header>
+    <div id="bandeau"></div>
+    <div class="defilement" id="defilement"><div class="colonne" id="colonne"></div></div>
+    <div class="saisie" id="saisie">
+      <div class="zone-saisie">
+        <input class="champ" id="champ" type="text" maxlength="500" autocomplete="off" enterkeyhint="send">
+        <div class="rangee">
+          <button class="bouton-plus appui" id="bouton-ajouter" aria-label="Ajouter un fichier ou une source"></button>
+          <button class="portee portee-mobile appui" id="bouton-portee"></button>
+          <span class="souple"></span>
+          <span id="bouton-droite"></span>
+        </div>
+      </div>
+      <p class="pied" id="pied">Chaque réponse indique son fichier d'origine.</p>
+    </div>
+  </main>
+
+  <!-- le panneau des donnees interrogees, a droite sur grand ecran (sur mobile : le bouton de portee) -->
+  <aside class="panneau" id="panneau" aria-label="Données interrogées"></aside>
+
+  <!-- la navigation du bas, sur mobile -->
+  <div class="barre-nav" id="barre-nav">
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
+  </div>
+
+  <div id="zone-feuille"></div>
+  <div id="zone-toast"></div>
+</div>
+<noscript><p style="color:#f2ece2;font:16px system-ui;padding:24px">Cette interface a besoin de JavaScript.</p></noscript>
+<script>
+"use strict";
+
+/* =====================================================================
+   1. les textes et les donnees fixes de l'interface
+   ===================================================================== */
+const CLE_DISCUSSIONS = "odc_discussions"; // les discussions sont gardees dans le navigateur (localStorage), jamais envoyees au backend
+const CLE_THEME = "odc_theme"; // "clair", "sombre" ou rien (on suit l'appareil)
+const CLE_ECONOME = "odc_econome";
+const LONGUEUR_MAX_QUESTION = 500; // la meme valeur que MAX_LONGUEUR_QUESTION dans app/config.py
+const MESSAGES_PAR_PAGE = 10; // nombre de barres affichees avant "Voir les autres"
+
+const EXEMPLES = [
+  "Combien de marchés par type de marché ?",
+  "Les 3 autorités avec le plus de marchés ?",
+  "Combien de marchés a attribué le CHU de Bogodogo ?",
+  "Montant total proposé par soumissionnaire ?",
+];
+
+const ONGLETS = [
+  ["questions", "Questions", "bulle"],
+  ["depot", "Dépôt", "base"],
+  ["imports", "Imports", "deposer"],
+];
+
+// les dessins (des traits sur une grille de 24 x 24)
+const ICONES = {
+  bulle: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/>',
+  liste: '<path d="M4 7l2 2 3-3M4 16l2 2 3-3M13 8h7M13 17h7"/>',
+  piles: '<path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/>',
+  base: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  envoyer: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+  bas: '<path d="M7 10l5 5 5-5"/>',
+  trois_points: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  reglages: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4"/>',
+  ampoule: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  cloche: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+  alerte: '<path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.2L2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/>',
+  hors_ligne: '<path d="M3 9a14 14 0 0 1 18 0M6 12.5a9 9 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0M4 4l16 16"/>',
+  reessayer: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',
+  deposer: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
+};
+
+// ce qui n'existe pas encore : le titre et la phrase affichee quand on appuie dessus ("Bientôt disponible")
+const BIENTOT = {
+  dicter: ["Dictée vocale", "Posez votre question à voix haute. Le micro arrivera dans une prochaine version."],
+  importer_pdf: ["Importer un PDF", "Déposez un rapport : le texte est extrait, découpé en passages et rattaché à son fichier d'origine."],
+  importer_tableau: ["Importer un tableau", "Ajoutez un fichier xlsx ou csv comme nouvelle version d'un dataset, avec son empreinte."],
+  importer_lien: ["Importer depuis un lien", "Collez l'adresse d'un fichier public : il sera téléchargé, vérifié et versionné."],
+  importer_scan: ["Photo ou scan", "Une page photographiée devient du texte grâce à la reconnaissance de caractères (OCR)."],
+  recherche_documents: ["Recherche dans les documents", "Retrouvez les passages qui répondent à votre question, même quand ils emploient d'autres mots."],
+  question_document: ["Interroger un document", "Posez une question à un rapport. La réponse cite les pages d'où elle vient."],
+  resume: ["Résumé", "Un résumé de vos sources, chaque phrase renvoyant à son passage d'origine."],
+  fiche: ["Fiche de lecture", "Les idées clés d'un document sur une page, avec les passages à relire."],
+  qcm: ["QCM d'entraînement", "Des questions à choix multiples tirées de vos documents, avec la source de chaque correction."],
+  fiche_donnees: ["Fiche de données", "La carte d'identité d'un dataset : colonnes, période, versions et limites connues."],
+  note_methode: ["Note de méthode", "Expliquer en clair comment un chiffre a été obtenu, du fichier d'origine au résultat."],
+  brouillon: ["Brouillon d'article sourcé", "Un premier texte pour journalistes, chaque chiffre accompagné de sa citation."],
+  graphique: ["Graphique", "Transformez un résultat en graphique à légender et à exporter."],
+  exporter: ["Export CSV ou PDF", "Téléchargez le résultat avec sa citation et son empreinte."],
+  partager: ["Partager", "Envoyez un lien vers la réponse et son dossier de preuve."],
+  apercu: ["Aperçu des lignes", "Parcourez les premières lignes du fichier avant de poser une question."],
+  versions: ["Historique des versions", "Comparez les versions successives d'un dataset et retrouvez celle qui a été citée."],
+  lien_origine: ["Lien d'origine", "Ouvrez la page du portail officiel d'où provient le fichier."],
+  constructeur: ["Création du dataset", "Le constructeur enchaîne vos transformations. Le serveur valide chacune avant de l'exécuter."],
+  veille: ["Veille des datasets", "Soyez prévenu quand une nouvelle version d'un dataset arrive."],
+  langue: ["Autres langues", "L'interface et les questions en anglais, en dioula et en mooré arriveront plus tard."],
+  quotas: ["Quotas de questions", "Suivez le nombre de questions restantes et la date de remise à zéro."],
+  generation: ["Production à partir de vos sources", "Choisissez un type de production : le copilote prépare un premier jet, chaque passage relié à sa source."],
+  ocr: ["Reconnaissance de texte (OCR)", "Les pages scannées sans texte seront lues automatiquement."],
+  index: ["Index de recherche", "Les passages seront indexés pour être retrouvés par le sens, pas seulement par les mots."],
+};
+
+// les modeles de production de l'onglet Produire : [cle dans BIENTOT, nom, description]
+const PRODUCTIONS = [
+  ["resume", "Résumé", "Les points clés de vos sources"],
+  ["fiche", "Fiche de lecture", "Une page par document"],
+  ["qcm", "QCM", "Des questions pour réviser"],
+  ["fiche_donnees", "Fiche de données", "La carte d'identité d'un dataset"],
+  ["note_methode", "Note de méthode", "Comment le chiffre a été obtenu"],
+  ["brouillon", "Brouillon d'article", "Chiffres cités, source par source"],
+  ["graphique", "Graphique", "Un résultat mis en image"],
+  ["exporter", "Export CSV ou PDF", "Le résultat avec sa citation"],
+];
+
+// le constructeur de dataset : les etapes dans l'ordre, et ce que fait chaque operation (les memes noms que dans le cahier des charges)
+const ETAPES_CONSTRUCTEUR = [
+  ["Sélection", ["select", "filter"]],
+  ["Nettoyage", ["dedupe", "handle_missing", "flag_outliers"]],
+  ["Conversion", ["cast", "rename", "convert_unit"]],
+  ["Harmonisation", ["harmonize_entities", "map_codes"]],
+  ["Jointure", ["join"]],
+  ["Dataset final", []],
+];
+const OPERATIONS = {
+  select: "garder certaines colonnes seulement.",
+  filter: "garder les lignes qui respectent une condition.",
+  dedupe: "retirer les lignes en double.",
+  handle_missing: "décider quoi faire des valeurs manquantes : les garder, les remplir ou retirer la ligne.",
+  flag_outliers: "signaler les valeurs qui sortent de l'ordinaire, sans les supprimer.",
+  cast: "changer le type d'une colonne : texte, nombre ou date.",
+  rename: "donner un nom plus clair à une colonne.",
+  convert_unit: "convertir une unité, par exemple des FCFA en millions de FCFA.",
+  harmonize_entities: "rassembler les écritures différentes d'un même nom, comme « C.H.U. Bogodogo » et « CHU de Bogodogo ».",
+  map_codes: "remplacer un code par son libellé.",
+  join: "rapprocher deux datasets grâce à une colonne commune.",
+};
+
+// le parcours d'un fichier depose : [titre, phrase, fait ?]
+const TRAITEMENTS = [
+  ["Dépôt du fichier", "Le fichier est enregistré tel quel.", true],
+  ["Extraction du texte", "Le texte de chaque page est lu.", true],
+  ["Nettoyage", "Les coupures et les en-têtes répétés sont retirés.", true],
+  ["Découpage en passages", "Chaque page est coupée en passages numérotés.", true],
+  ["Empreinte du fichier", "Un code SHA-256 identifie le fichier. Il devient son sceau.", true],
+  ["Index de recherche", "Retrouver un passage par le sens.", false],
+];
+
+/* =====================================================================
+   2. l'etat : tout ce que l'interface doit retenir, a un seul endroit
+   ===================================================================== */
+const etat = {
+  onglet: "questions",
+  menu_ouvert: false,
+  feuille: null, // la fenetre ouverte : { type: "preuve", ... } ou null
+  discussions: [], // { id, titre, quand, messages: [...] }
+  courante: null, // l'id de la discussion affichee (null = une nouvelle, pas encore creee)
+  parcours: null, // null = l'accueil, "sujet" = le parcours "dire mon sujet"
+  sujet: "", // le sujet ecrit dans ce parcours
+  portee: null, // null = "Tous les datasets" (on n'envoie pas dataset_id), sinon un dataset_id
+  en_attente: false,
+  frais: null, // l'id du message qui vient d'arriver : son cachet fait une petite animation
+  segment_depot: "datasets",
+  operation: "select",
+  econome: false,
+  datasets: [], // ce que rend GET /datasets
+  documents: [], // ce que rend GET /documents
+  serveur_ok: true,
+  empreintes: {}, // dataset_id -> { empreinte, fichier } : appris quand une reponse arrive avec sa provenance
+  compteur: 0,
+};
+
+/* =====================================================================
+   3. petits outils pour fabriquer la page
+   ===================================================================== */
+function ajouter(parent, contenu) {
+  // vient de l'exterieur : un parent et un contenu (texte, element, ou liste des deux)
+  // determine ici : le contenu est ajoute dans le parent. Un texte reste du texte, jamais du html
+  if (Array.isArray(contenu)) contenu.forEach(c => ajouter(parent, c));
+  else if (contenu instanceof Node) parent.appendChild(contenu);
+  else if (contenu !== false && contenu !== null && contenu !== undefined) parent.appendChild(document.createTextNode(String(contenu)));
+}
+
+function el(balise, classe, contenu, attributs) {
+  // vient de l'exterieur : la balise, une classe css, un contenu, des attributs (ceux qui commencent par "on" sont des evenements)
+  // determine ici : l'element html, pret a etre place dans la page
+  const e = document.createElement(balise);
+  if (classe) e.className = classe;
+  ajouter(e, contenu);
+  if (attributs) {
+    for (const [cle, valeur] of Object.entries(attributs)) {
+      if (cle.startsWith("on")) e.addEventListener(cle.slice(2), valeur);
+      else if (valeur === true) e.setAttribute(cle, "");
+      else if (valeur !== false && valeur !== null && valeur !== undefined) e.setAttribute(cle, valeur);
+    }
+  }
+  return e;
+}
+
+function icone(nom, taille = 22) {
+  const modele = document.createElement("template");
+  modele.innerHTML = `<svg class="ic" viewBox="0 0 24 24" width="${taille}" height="${taille}" aria-hidden="true">${ICONES[nom]}</svg>`;
+  return modele.content.firstChild;
+}
+
+function formater(nombre) {
+  return Number(nombre).toLocaleString("fr-FR");
+}
+
+function nouvel_id() {
+  etat.compteur += 1;
+  return Date.now().toString(36) + "-" + etat.compteur;
+}
+
+function toast(texte) {
+  // un petit message qui disparait tout seul
+  const zone = document.getElementById("zone-toast");
+  zone.replaceChildren(el("div", "toast", texte, { role: "status" }));
+  clearTimeout(toast.minuterie);
+  toast.minuterie = setTimeout(() => zone.replaceChildren(), 2300);
+}
+
+function reduire_les_animations() {
+  return etat.econome || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+/* =====================================================================
+   4. le sceau : un petit dessin calcule a partir de l'empreinte SHA-256 du fichier
+      meme fichier = meme sceau, un seul octet change = un autre sceau
+   ===================================================================== */
+function empreinte_factice(texte) {
+  // sert seulement a decorer l'accueil et les modeles de l'onglet Produire : ce n'est pas une vraie empreinte
+  if (!texte || !texte.trim()) return "";
+  let resultat = "";
+  for (let t = 0; t < 8; t++) {
+    let a = 3735928559 ^ t, b = 1103547991 ^ t;
+    for (let i = 0; i < texte.length; i++) {
+      const c = texte.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    resultat += (a >>> 0).toString(16).padStart(8, "0");
+  }
+  return resultat;
+}
+
+function dessiner_sceau(empreinte, taille, ton, mode, animer) {
+  // vient de l'exterieur : l'empreinte (texte hexadecimal), la taille en px, le ton ("sombre" ou "papier"), le mode, animer (vrai ou faux)
+  //   modes : "hash" = dessin de l'empreinte, "fantome" = pale (accueil), "vide" = fichier pas encore verifie, "marque" = le logo
+  // determine ici : un carre de 5 x 5 cases dessine avec les 15 premiers caracteres de l'empreinte
+  const hex = String(empreinte || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+  const couleurs = ton === "papier"
+    ? { encre: "#1a1715", accent: "#c8412a", pale: "#a9a196" }
+    : { encre: "var(--texte)", accent: "var(--laterite2)", pale: "var(--trait2)" }; // des variables : le sceau suit le theme clair ou sombre
+  if ((mode === "hash" || mode === "fantome") && hex.length < 15) mode = "vide"; // pas d'empreinte : on ne dessine pas un faux sceau
+
+  // chaque case vaut "0" (vide), "1" (carre), "2" (rond), "3" (losange) ou "A" (le losange de couleur, au centre)
+  let motif = [];
+  if (mode === "marque") motif = ["23132", "10001", "30A03", "10001", "23132"].map(l => l.split(""));
+  else if (mode === "vide") motif = ["00000", "02020", "00A00", "02020", "00000"].map(l => l.split(""));
+  else {
+    const forme = i => { const v = parseInt(hex[i] || "0", 16); return v < 3 ? "0" : v < 7 ? "1" : v < 11 ? "2" : "3"; };
+    for (let ligne = 0; ligne < 5; ligne++) {
+      const trois = [forme(3 * ligne), forme(3 * ligne + 1), forme(3 * ligne + 2)];
+      motif.push([trois[0], trois[1], trois[2], trois[1], trois[0]]); // symetrique : on dessine 3 colonnes et on les reflete
+    }
+    motif[2][2] = "A";
+  }
+
+  const pale = mode === "fantome" || mode === "vide";
+  const encre = pale ? couleurs.pale : couleurs.encre;
+  const boite = el("div", "sceau");
+  boite.setAttribute("aria-hidden", "true");
+  boite.style.cssText = `width:${taille}px;height:${taille}px;position:relative;box-sizing:border-box;flex:none;` +
+    `border:${taille < 40 ? 1.5 : 2}px ${pale ? "dashed" : "solid"} ${pale ? couleurs.pale : couleurs.encre};` +
+    `border-radius:16%;padding:${Math.round(taille * 0.07)}px;display:grid;` + // le padding est en px : en % il se calculerait sur la largeur du parent
+    `grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr))`;
+
+  for (let l = 0; l < 5; l++) {
+    for (let c = 0; c < 5; c++) {
+      const code = motif[l][c];
+      const cellule = el("div", null, null);
+      cellule.style.cssText = "display:flex;align-items:center;justify-content:center;min-width:0;min-height:0";
+      if (code !== "0") {
+        const figure = el("i", null, null);
+        const largeur = { "1": "60%", "2": "58%", "3": "46%", "A": "54%" }[code];
+        const arrondi = { "1": "14%", "2": "50%", "3": "8%", "A": "8%" }[code];
+        const tourne = code === "3" || code === "A";
+        figure.style.cssText = `display:block;width:${largeur};aspect-ratio:1;border-radius:${arrondi};` +
+          `background:${code === "A" ? couleurs.accent : encre};` + (tourne ? "transform:rotate(45deg);" : "");
+        if (animer) {
+          const retard = 45 * (l + c) + (code === "A" ? 260 : 0);
+          figure.style.animation = mode === "vide"
+            ? `vacille 1.7s ease-in-out ${retard}ms infinite`
+            : `pose .5s var(--ressort) ${retard}ms backwards`;
+        }
+        cellule.appendChild(figure);
+      }
+      boite.appendChild(cellule);
+    }
+  }
+  return boite;
+}
+
+/* =====================================================================
+   5. parler au backend (les routes de main.py, sans rien changer au contrat)
+   ===================================================================== */
+async function charger_datasets() {
+  // rien ne vient de l'exterieur : GET /datasets
+  try {
+    const reponse = await fetch("/datasets");
+    if (!reponse.ok) throw new Error("statut " + reponse.status);
+    etat.datasets = await reponse.json();
+    etat.serveur_ok = true;
+  } catch (erreur) {
+    etat.serveur_ok = false;
+  }
+}
+
+async function charger_documents() {
+  // rien ne vient de l'exterieur : GET /documents. S'il echoue, la liste reste vide
+  try {
+    const reponse = await fetch("/documents");
+    if (reponse.ok) etat.documents = await reponse.json();
+  } catch (erreur) { /* on garde la liste vide */ }
+}
+
+async function envoyer_question(question, dataset_id) {
+  // vient de l'exterieur : la question, et dataset_id (null = "Tous les datasets" : on ne l'envoie pas)
+  // determine ici : { statut, contenu } avec toujours un code et une phrase "reponse" a afficher
+  const corps = { question: question };
+  if (dataset_id !== null) corps.dataset_id = dataset_id;
+  let reponse;
+  try {
+    reponse = await fetch("/question", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+  } catch (erreur) { // le reseau est coupe ou le serveur est eteint
+    return { statut: 0, contenu: { code: "hors_ligne", reponse: "Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez." } };
+  }
+  let contenu = null;
+  try { contenu = await reponse.json(); } catch (erreur) { /* pas du json */ }
+  if (!contenu || typeof contenu.code !== "string") { // par exemple l'erreur 422 de FastAPI, qui n'a pas de champ "code"
+    contenu = { code: "indisponible", reponse: "Le service a rendu une réponse inattendue. Réessayez dans un instant." };
+  }
+  return { statut: reponse.status, contenu: contenu };
+}
+
+/* =====================================================================
+   6. les discussions : gardees dans le navigateur
+   ===================================================================== */
+function enregistrer() {
+  try {
+    const propres = etat.discussions.map(d => ({ ...d, messages: d.messages.filter(m => !m.en_attente) }));
+    localStorage.setItem(CLE_DISCUSSIONS, JSON.stringify(propres));
+  } catch (erreur) { /* navigation privee ou stockage plein : on continue sans */ }
+}
+
+function recharger() {
+  try {
+    const liste = JSON.parse(localStorage.getItem(CLE_DISCUSSIONS) || "[]");
+    if (!Array.isArray(liste)) return;
+    etat.discussions = liste
+      .map(d => ({ ...d, messages: (d.messages || []).filter(m => !m.en_attente) })) // une question restee sans reponse n'est pas gardee
+      .filter(d => d.messages.length > 0);
+    etat.discussions.forEach(d => d.messages.forEach(memoriser_empreinte));
+  } catch (erreur) { /* donnees abimees : on repart de zero */ }
+}
+
+function memoriser_empreinte(message) {
+  // une reponse reussie nous apprend l'empreinte du fichier du dataset choisi
+  if (message.code === "succes" && message.spec && message.provenance) {
+    etat.empreintes[message.spec.dataset_id] = { empreinte: message.provenance.empreinte, fichier: message.provenance.fichier };
+  }
+}
+
+function portee_courante() {
+  // vient de l'exterieur : rien (l'etat). determine ici : le dataset_id qui compte pour la discussion ouverte
+  // une discussion garde les donnees choisies a sa creation (null = "Tous"). Plus tard : une liste de dataset_id, ici seulement un
+  const discussion = discussion_courante();
+  if (discussion && discussion.messages.length > 0) return discussion.dataset_id === undefined ? (discussion.messages[0].dataset_id ?? null) : discussion.dataset_id;
+  return etat.portee;
+}
+
+function changer_de_portee(dataset_id) {
+  // vient de l'exterieur : le dataset_id choisi (null = "Tous"). determine ici : on reste dans la discussion si elle porte deja dessus,
+  // sinon une discussion commence, car une discussion ne parle que des donnees choisies au depart
+  if (dataset_id === portee_courante()) { etat.portee = dataset_id; return false; }
+  etat.portee = dataset_id;
+  const discussion = discussion_courante();
+  if (discussion && discussion.messages.length > 0) {
+    etat.courante = null;
+    etat.parcours = null;
+    document.getElementById("champ").value = "";
+    const d = etat.datasets.find(x => x.dataset_id === dataset_id);
+    toast("Nouvelle discussion sur : " + (d ? d.dataset : "tous les datasets"));
+    return true;
+  }
+  return false;
+}
+
+function discussion_courante() {
+  return etat.discussions.find(d => d.id === etat.courante) || null;
+}
+
+function trouver_message(id) {
+  for (const d of etat.discussions) {
+    const m = d.messages.find(x => x.id === id);
+    if (m) return { discussion: d, message: m };
+  }
+  return null;
+}
+
+function genre_de_message(m) {
+  // range un message dans une famille, pour les pastilles et pour "Reprendre" sur l'accueil
+  if (m.en_attente) return "attente";
+  if (m.code === "succes") return m.resultat && m.resultat.calcule ? "pret" : "plus_tard";
+  if (m.code === "clarification") return "precision";
+  if (m.code === "question_refusee") return "hors_perimetre";
+  return "relancer"; // quota (429), indisponible (500), hors ligne
+}
+
+function pastille_de(discussion) {
+  const dernier = discussion.messages[discussion.messages.length - 1];
+  if (!dernier) return "";
+  const genre = genre_de_message(dernier);
+  if (genre === "pret") return "ok";
+  if (genre === "relancer") return "echec";
+  return "attention";
+}
+
+async function poser(texte) {
+  // vient de l'exterieur : la question ecrite par le journaliste
+  // determine ici : la discussion (creee si besoin), le message en attente, puis la reponse du backend
+  const question = String(texte || "").trim();
+  if (!question || etat.en_attente) return;
+
+  let discussion = discussion_courante();
+  if (!discussion) { // premiere question : on cree la discussion, son titre = les 40 premiers caracteres
+    discussion = { id: nouvel_id(), titre: question.slice(0, 40), quand: Date.now(), dataset_id: etat.portee, messages: [] };
+    etat.discussions.unshift(discussion);
+    etat.courante = discussion.id;
+  }
+  const message = { id: nouvel_id(), question: question, dataset_id: portee_courante(), en_attente: true };
+  discussion.messages.push(message);
+  discussion.quand = Date.now();
+
+  document.getElementById("champ").value = "";
+  etat.en_attente = true;
+  etat.frais = null;
+  etat.onglet = "questions";
+  etat.menu_ouvert = false;
+  dessiner_tout();
+  defiler_vers_la_derniere_question();
+  await obtenir_reponse(discussion, message);
+}
+
+async function obtenir_reponse(discussion, message) {
+  const { statut, contenu } = await envoyer_question(message.question, message.dataset_id);
+  message.en_attente = false;
+  message.statut = statut;
+  message.code = contenu.code;
+  message.reponse = contenu.reponse;
+  message.spec = contenu.spec || null;
+  message.provenance = contenu.provenance || null;
+  message.resultat = contenu.resultat || null;
+  memoriser_empreinte(message);
+  etat.en_attente = false;
+  etat.frais = message.id;
+  enregistrer();
+  dessiner_tout();
+  if (etat.courante === discussion.id) defiler_vers_la_derniere_question();
+}
+
+function reessayer(discussion, message) {
+  if (etat.en_attente) return;
+  message.en_attente = true;
+  etat.en_attente = true;
+  etat.frais = null;
+  dessiner_tout();
+  obtenir_reponse(discussion, message);
+}
+
+function ecrire_citation(p) {
+  // vient de l'exterieur : la provenance rendue par le backend
+  // determine ici : la phrase a citer dans un article
+  let texte = `« ${p.dataset} », ${p.source}, version ${p.version}`;
+  if (p.periode) texte += `, période ${p.periode}`;
+  texte += `, fichier ${p.fichier}`;
+  if (p.feuille) texte += ` (feuille « ${p.feuille} »)`;
+  return texte + `, empreinte ${p.empreinte.slice(0, 12)}.`;
+}
+
+function copier_citation(texte) {
+  const retour = ok => toast(ok ? "Citation copiée" : "Copie impossible ici : sélectionnez la citation dans le dossier de preuve");
+  try { navigator.clipboard.writeText(texte).then(() => retour(true), () => retour(false)); } catch (erreur) { retour(false); }
+}
+
+/* =====================================================================
+   7. dessiner la page : une fonction par zone
+   ===================================================================== */
+function dessiner_tout() {
+  // la page se redessine a partir de l'etat. Les feuilles (fenetres) ont leur propre fonction, pour ne pas rejouer leur animation
+  document.getElementById("appli").classList.toggle("econome", etat.econome);
+  dessiner_menu();
+  dessiner_haut();
+  dessiner_bandeau();
+  dessiner_principal();
+  dessiner_panneau();
+  mettre_a_jour_navigation();
+  dessiner_saisie();
+}
+
+function dessiner_menu() {
+  const zone = document.getElementById("liste-discussions");
+  zone.replaceChildren();
+  const triees = [...etat.discussions].sort((a, b) => b.quand - a.quand); // la plus recente en premier
+  if (triees.length === 0) zone.appendChild(el("p", "menu-vide", "Aucune discussion pour l'instant. Posez une question pour en créer une."));
+  for (const d of triees) {
+    zone.appendChild(el("div", "discussion" + (d.id === etat.courante ? " actif" : ""), [
+      el("button", "discussion-ouvrir appui", [el("span", "pastille " + pastille_de(d)), el("span", "discussion-titre", d.titre)],
+        { onclick: () => ouvrir_discussion(d.id) }),
+      el("button", "discussion-plus appui", icone("trois_points"),
+        { "aria-label": "Options de la discussion " + d.titre, onclick: () => ouvrir_feuille("menu", { id: d.id }) }),
+    ]));
+  }
+  document.getElementById("menu").classList.toggle("ouvert", etat.menu_ouvert);
+  document.getElementById("voile").classList.toggle("actif", etat.menu_ouvert);
+}
+
+function dessiner_haut() {
+  const noms = { questions: "Questions", depot: "Dépôt", imports: "Imports" };
+  document.getElementById("titre-page").textContent = noms[etat.onglet];
+  // "Nouvelle" n'apparait que quand il y a quelque chose a quitter : une discussion deja commencee
+  const discussion = discussion_courante();
+  const commencee = etat.onglet === "questions" && !!discussion && discussion.messages.length > 0;
+  document.getElementById("nouvelle-haut").classList.toggle("visible", commencee);
+}
+
+function dessiner_bandeau() {
+  const zone = document.getElementById("bandeau");
+  zone.replaceChildren();
+  const en_ligne = navigator.onLine !== false;
+  if (en_ligne && etat.serveur_ok) return;
+  zone.appendChild(el("div", "bandeau-hors-ligne",
+    [icone("hors_ligne", 20), en_ligne ? "Le serveur ne répond pas pour le moment." : "Vous êtes hors ligne. Vérifiez votre connexion."],
+    { role: "status" }));
+}
+
+function construire_navigation() {
+  // les boutons des 3 sections sont crees une seule fois : on change ensuite seulement leur classe
+  const rail = document.getElementById("rail-nav");
+  const bas = document.getElementById("nav");
+  for (const [cle, titre, dessin] of ONGLETS) {
+    rail.appendChild(el("button", "rail appui", [icone(dessin), titre], { "data-onglet": cle, onclick: () => changer_onglet(cle) }));
+    bas.appendChild(el("button", "onglet appui", [icone(dessin, 24), el("span", null, titre)], { "data-onglet": cle, "aria-label": titre, onclick: () => changer_onglet(cle) }));
+  }
+}
+
+function mettre_a_jour_navigation() {
+  document.querySelectorAll("[data-onglet]").forEach(b => {
+    const actif = b.dataset.onglet === etat.onglet;
+    b.classList.toggle("actif", actif);
+    if (actif) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+
+function dessiner_saisie() {
+  // la zone de saisie n'existe que sur Questions
+  const discussion = discussion_courante();
+  const en_parcours = etat.parcours === "sujet" && !(discussion && discussion.messages.length > 0);
+  const visible = etat.onglet === "questions" && !en_parcours;
+  document.getElementById("saisie").style.display = visible ? "" : "none";
+  const champ = document.getElementById("champ");
+  const aide = "Posez votre question en français…";
+  champ.placeholder = aide;
+  champ.setAttribute("aria-label", aide);
+
+  const portee = document.getElementById("bouton-portee");
+  const nom = nom_de_la_portee();
+  portee.setAttribute("aria-label", "Choisir les données à interroger : " + nom);
+  portee.replaceChildren(icone("base", 18), el("span", null, nom), icone("bas", 16));
+  mettre_a_jour_bouton_droit();
+}
+
+function nom_de_la_portee() {
+  const d = etat.datasets.find(x => x.dataset_id === portee_courante());
+  return d ? d.dataset : "Tous les datasets";
+}
+
+function mettre_a_jour_bouton_droit() {
+  // envoyer quand il y a du texte, micro (pas encore la) sinon
+  const zone = document.getElementById("bouton-droite");
+  const a_du_texte = document.getElementById("champ").value.trim().length > 0;
+  const voulu = a_du_texte ? "envoyer" : "micro";
+  if (zone.dataset.mode === voulu) return;
+  zone.dataset.mode = voulu;
+  zone.replaceChildren(a_du_texte
+    ? el("button", "envoyer appui", icone("envoyer"), { "aria-label": "Envoyer la question", onclick: () => poser(document.getElementById("champ").value) })
+    : el("button", "micro appui", icone("micro"), { "aria-label": "Dicter la question", onclick: () => ouvrir_feuille("bientot", { cle: "dicter" }) }));
+}
+
+function dessiner_principal() {
+  const colonne = document.getElementById("colonne");
+  colonne.replaceChildren();
+  if (etat.onglet === "questions") dessiner_questions(colonne);
+  else if (etat.onglet === "imports") dessiner_imports(colonne);
+  else dessiner_depot(colonne);
+}
+
+/* ---------- onglet Questions : l'accueil, puis le fil de la discussion ---------- */
+function dessiner_questions(colonne) {
+  const discussion = discussion_courante();
+  if (!discussion || discussion.messages.length === 0) {
+    colonne.appendChild(etat.parcours === "sujet" ? dessiner_sujet() : dessiner_accueil());
+    return;
+  }
+  for (const m of discussion.messages) colonne.appendChild(dessiner_echange(discussion, m));
+}
+
+function dessiner_fantome(premiere_fois) {
+  // le grand sceau pale de l'accueil : il change pendant qu'on ecrit
+  const zone = document.getElementById("fantome");
+  if (!zone) return;
+  zone.replaceChildren(dessiner_sceau(empreinte_factice(document.getElementById("champ").value), window.innerWidth < 600 ? 84 : 128, "sombre", "fantome", premiere_fois));
+}
+
+function dessiner_accueil() {
+  const boite = el("div", "accueil", [
+    el("div", null, null, { id: "fantome" }),
+    el("h2", "titre-accueil", "Explorez les données publiques, avec leurs sources"),
+    el("p", "sous-titre", "Posez votre question"),
+    etat.portee !== null ? dessiner_portee_choisie() : el("span"),
+    el("h3", "titre-section", "Par où commencer ?"),
+    el("p", "note", "Choisissez vos données : la discussion ne parlera que d'elles.", { style: "margin:-4px 4px 10px" }),
+    el("div", "cartes-entree", [
+      carte_entree("ampoule", "Dire mon sujet", "Décrivez ce qui vous intéresse, je propose les datasets qui correspondent.", null, () => { etat.parcours = "sujet"; dessiner_tout(); }),
+      carte_entree("base", "Parcourir le catalogue", etat.datasets.length + " dataset" + (etat.datasets.length > 1 ? "s" : "") + ", chacun avec sa source et sa période.", null, () => changer_onglet("depot")),
+      carte_entree("deposer", "Apporter mon fichier", "Un tableau ou un PDF à interroger comme le reste du dépôt.", "Bientôt", () => changer_onglet("imports")),
+    ]),
+    el("h3", "titre-section", "Ou essayez une question"),
+    el("div", "exemples", EXEMPLES.map(q => el("button", "exemple appui", q, { onclick: () => poser(q) }))),
+    dessiner_reprendre(),
+  ]);
+  setTimeout(() => dessiner_fantome(true), 0); // apres que la boite soit dans la page
+  return boite;
+}
+
+function dessiner_portee_choisie() {
+  // vient de l'exterieur : rien (l'etat). determine ici : un rappel des donnees choisies, avec le moyen de les changer
+  const d = etat.datasets.find(x => x.dataset_id === etat.portee);
+  if (!d) return el("span");
+  return el("div", "portee-choisie", [
+    el("span", "texte-ligne", [el("span", "etat", "Votre discussion portera sur"), el("span", "q", d.dataset)]),
+    el("button", "bouton-second appui", "Changer", { onclick: () => { etat.portee = null; dessiner_tout(); } }),
+  ]);
+}
+
+function carte_entree(dessin, nom, description, bientot, action) {
+  // vient de l'exterieur : un dessin, un nom, une phrase, un badge "Bientot" (ou null) et ce qui se passe quand on appuie
+  // determine ici : une grande carte cliquable de l'accueil
+  return el("button", "carte-entree appui", [
+    el("span", "pastille-dessin", icone(dessin, 22)),
+    el("span", "texte-entree", [el("span", "nom", bientot ? [nom, el("span", "badge-bientot", bientot)] : nom), el("span", "desc", description)]),
+    el("span", "va", icone("chevron", 20)),
+  ], { onclick: action });
+}
+
+const MOTS_VIDES = ["les", "des", "une", "sur", "que", "qui", "pour", "par", "dans", "aux", "est", "sont", "avec", "mes", "ses", "leur", "quel", "quels", "quelle", "quelles", "veux", "voir", "savoir", "sujet", "donnees", "donnee"];
+
+function sans_accent(texte) {
+  return String(texte || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function recommander(sujet) {
+  // vient de l'exterieur : le sujet ecrit par le journaliste. determine ici : les datasets dont le titre ou la source partage un mot
+  // avec le sujet, du plus proche au moins proche. Ce n'est PAS une recherche du backend : seulement les mots des titres
+  const mots = sans_accent(sujet).split(/[^a-z0-9]+/).filter(m => m.length >= 3 && !MOTS_VIDES.includes(m));
+  const resultats = [];
+  for (const d of etat.datasets) {
+    const titre = sans_accent(d.dataset + " " + (d.source || "")).split(/[^a-z0-9]+/).filter(m => m.length >= 3);
+    const trouves = mots.filter(m => titre.some(t => t.startsWith(m.slice(0, 4)) || m.startsWith(t.slice(0, 4))));
+    if (trouves.length > 0) resultats.push({ dataset: d, mots: trouves });
+  }
+  return resultats.sort((a, b) => b.mots.length - a.mots.length);
+}
+
+function ligne_dataset(d, raison) {
+  // vient de l'exterieur : un dataset (GET /datasets) et, si on la connait, la raison pour laquelle on le propose
+  // determine ici : une ligne avec deux gestes distincts : ouvrir la fiche, ou interroger ce dataset (la discussion ne parlera que de lui)
+  const connue = etat.empreintes[d.dataset_id];
+  return el("div", "ligne-depot avec-action", [
+    el("button", "ligne-ouvrir appui", [
+      dessiner_sceau(connue ? connue.empreinte : "", 52, "sombre", connue ? "hash" : "vide", false),
+      el("span", "texte-ligne", [el("span", "q", d.dataset), el("span", "etat", d.source), el("span", "lieu", ecrire_version(d)), raison ? el("span", "raison", raison) : null]),
+    ], { "aria-label": "Voir la fiche de " + d.dataset, onclick: () => ouvrir_feuille("dataset", { id: d.dataset_id }) }),
+    el("button", "bouton-principal petit appui", "Interroger", { "aria-label": "Interroger " + d.dataset, onclick: () => interroger_ce_dataset(d) }),
+  ]);
+}
+
+function dessiner_sujet() {
+  // le parcours "dire mon sujet" : on ecrit un sujet, on voit les datasets proposes, on en choisit un
+  const lancer = () => { etat.sujet = document.getElementById("sujet-champ").value.trim(); dessiner_principal(); };
+  const champ = el("input", "champ-sujet", null, { id: "sujet-champ", type: "text", maxlength: "120", autocomplete: "off", enterkeyhint: "search",
+    placeholder: "Par exemple : les marchés publics", value: etat.sujet, "aria-label": "Votre sujet",
+    onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); lancer(); } } });
+  const boite = el("div", "sujet", [
+    el("button", "lien-retour appui", [icone("chevron", 16), "Retour"], { onclick: () => { etat.parcours = null; dessiner_tout(); } }),
+    el("h2", "titre-sujet", "Quel sujet vous intéresse ?"),
+    el("div", "rangee-sujet", [champ, el("button", "bouton-principal appui", "Chercher", { onclick: lancer })]),
+    el("div", "exemples", ["Marchés publics attribués", "Soumissionnaires", "Appels d'offres"].map(q =>
+      el("button", "exemple petit appui", q, { onclick: () => { etat.sujet = q; dessiner_principal(); } }))),
+  ]);
+  if (etat.sujet) {
+    const propositions = recommander(etat.sujet);
+    if (propositions.length === 0) {
+      boite.appendChild(el("p", "note", "Aucun dataset ne porte ce mot dans son titre. Voici tout le catalogue : choisissez, ou reformulez votre sujet.", { style: "margin:18px 4px 10px" }));
+      for (const d of etat.datasets) boite.appendChild(ligne_dataset(d, null));
+    } else {
+      boite.appendChild(el("h3", "titre-section", propositions.length + " dataset" + (propositions.length > 1 ? "s" : "") + " pour « " + etat.sujet + " »"));
+      for (const p of propositions) boite.appendChild(ligne_dataset(p.dataset, "Titre proche de : " + [...new Set(p.mots)].join(", ")));
+      boite.appendChild(el("p", "note", "Les propositions se basent sur les mots des titres. Elles ne remplacent pas le catalogue.", { style: "margin:6px 4px 0" }));
+    }
+  }
+  setTimeout(() => { const c = document.getElementById("sujet-champ"); if (c && !etat.sujet) c.focus(); }, 60);
+  return boite;
+}
+
+function dessiner_reprendre() {
+  // les trois dernieres discussions, avec l'etat de leur derniere question. Rien s'il n'y en a pas
+  const recentes = [...etat.discussions].filter(d => d.messages.length > 0).sort((a, b) => b.quand - a.quand).slice(0, 3);
+  if (recentes.length === 0) return el("span");
+  const textes = { precision: "Précision requise", relancer: "À relancer", pret: "Réponse sourcée", plus_tard: "Comprise, calcul à venir", hors_perimetre: "Hors périmètre", attente: "En cours" };
+  const anneaux = { precision: "precision", relancer: "relancer", pret: "pret", plus_tard: "plus-tard", hors_perimetre: "", attente: "plus-tard" };
+  return el("div", null, [
+    el("h3", "titre-section", "Reprendre"),
+    el("ul", "liste", recentes.map(d => {
+      const genre = genre_de_message(d.messages[d.messages.length - 1]);
+      return el("li", null, el("button", "ligne-analyse appui", [
+        el("span", "anneau " + anneaux[genre]),
+        el("span", "texte-ligne", [el("span", "q", d.titre), el("span", "etat", textes[genre])]),
+        icone("chevron", 20),
+      ], { onclick: () => ouvrir_discussion(d.id) }));
+    })),
+  ]);
+}
+
+function dessiner_panneau() {
+  // vient de l'exterieur : rien (l'etat). determine ici : le panneau "Donnees interrogees", a droite sur grand ecran
+  const panneau = document.getElementById("panneau");
+  panneau.classList.toggle("masque", etat.onglet !== "questions");
+  panneau.replaceChildren(
+    el("h2", null, "Données interrogées"),
+    el("p", "note", portee_courante() !== null || (discussion_courante() && discussion_courante().messages.length > 0)
+      ? "Cette discussion porte sur ces données. En choisir d'autres ouvre une nouvelle discussion."
+      : "Chaque réponse cite la version exacte du fichier utilisé."),
+  );
+  const choix = [{ id: null, nom: "Tous les datasets", sous: "Je choisis le plus pertinent" }]
+    .concat(etat.datasets.map(d => ({ id: d.dataset_id, nom: d.dataset, sous: ecrire_version(d) })));
+  const liste = el("div", null, null, { role: "radiogroup", "aria-label": "Données interrogées" });
+  for (const c of choix) {
+    const actif = portee_courante() === c.id;
+    const connue = c.id === null ? null : etat.empreintes[c.id];
+    liste.appendChild(el("button", "choix-donnees appui" + (actif ? " actif" : ""), [
+      dessiner_sceau(connue ? connue.empreinte : empreinte_factice(c.nom), 44, "sombre", connue ? "hash" : (c.id === null ? "hash" : "vide"), false),
+      el("span", "texte-ligne", [
+        el("span", "q", c.nom), el("span", "etat", c.sous),
+        connue ? el("span", "badge-verifie", [icone("coche", 14), "Fichier vérifié"]) : null,
+      ]),
+      el("span", "radio"),
+    ], { role: "radio", "aria-checked": actif ? "true" : "false", onclick: () => { changer_de_portee(c.id); dessiner_tout(); donner_le_focus_au_champ(); } }));
+  }
+  panneau.appendChild(liste);
+  panneau.appendChild(el("button", "bouton-second appui", "Voir tout le dépôt", { onclick: () => changer_onglet("depot") }));
+  panneau.appendChild(el("button", "bouton-second appui", ["Apporter mon fichier", el("span", "badge-bientot", "Bientôt")], { onclick: () => changer_onglet("imports") }));
+}
+
+function dessiner_imports(colonne) {
+  // l'ecran "Apporter mon fichier" : pas encore disponible, on montre le parcours prevu
+  colonne.appendChild(el("div", "bientot-boite", [
+    el("span", "badge-bientot", "Bientôt disponible"),
+    el("h2", null, "Apportez vos propres données"),
+    el("p", null, "Déposez un tableau ou un PDF. Il est rangé avec son empreinte, puis vous l'interrogez comme les datasets du dépôt."),
+  ], { style: "padding-top:18px" }));
+  colonne.appendChild(el("h3", "titre-section", "Le parcours, en trois étapes"));
+  colonne.appendChild(el("ol", "etapes", [
+    ["1", "Déposer le fichier", "Tableau xlsx ou csv, PDF, ou lien vers un fichier public."],
+    ["2", "Compléter la fiche", "Titre, source, période : trois champs, pas plus."],
+    ["3", "L'interroger", "Vous le choisissez, une discussion démarre sur lui seul. Il est marqué « non vérifié »."],
+  ].map(([numero, titre, phrase]) => el("li", "numero", [
+    el("span", "rond-etape", numero),
+    el("span", null, [el("b", null, titre), el("span", "detail", phrase)]),
+  ]))));
+  colonne.appendChild(el("p", "note", "Un fichier importé reste privé et marqué « non vérifié » tant que personne ne l'a contrôlé. La source de chaque réponse le dit.", { style: "margin-top:10px" }));
+  colonne.appendChild(el("div", "boutons-carte", [
+    el("button", "bouton-principal appui", "Choisir un fichier", { onclick: () => ouvrir_feuille("importer", {}) }),
+    el("button", "bouton-second appui", "Me prévenir à l'ouverture", { onclick: () => ouvrir_feuille("bientot", { cle: "veille" }) }),
+  ]));
+}
+
+function dessiner_echange(discussion, m) {
+  const genre = genre_de_message(m);
+  const bloc = el("div", null, el("div", "rang-question", el("div", "bulle-question", m.question)));
+  if (genre === "attente") bloc.appendChild(carte_attente());
+  else if (genre === "pret" || genre === "plus_tard") bloc.appendChild(carte_reussite(m));
+  else if (genre === "precision" || genre === "hors_perimetre") bloc.appendChild(carte_calme(m));
+  else bloc.appendChild(carte_erreur(discussion, m));
+  return bloc;
+}
+
+function carte_attente() {
+  return el("div", "carte-attente", [
+    dessiner_sceau("", 52, "sombre", "vide", true),
+    el("div", null, [el("div", "titre", "Analyse de la question…"), el("div", "tirets", [el("i"), el("i"), el("i")])]),
+  ], { role: "status" });
+}
+
+function carte_calme(m) {
+  // une question refusee ou a preciser : une carte calme, ni rouge ni alarmante
+  return el("div", "carte-calme", [
+    dessiner_sceau("", 44, "sombre", "vide", false),
+    el("div", null, [
+      el("h3", null, "Je ne peux pas répondre à cette question"),
+      el("p", null, majuscule(m.reponse)),
+      el("div", "manque", [el("b", null, "Ce qu'il faut pour répondre"), ce_qui_manque(m)]),
+      el("p", "note", "Essayez plutôt :", { style: "margin:0 0 8px" }),
+      el("div", "suggestions", [EXEMPLES[0], EXEMPLES[1]].map(q => el("button", "exemple petit appui", q, { onclick: () => poser(q) }))),
+      el("div", "boutons-carte", [
+        el("button", "bouton-second appui", "Voir les données disponibles", { onclick: () => changer_onglet("depot") }),
+        el("button", "bouton-second appui", ["Apporter mon fichier", el("span", "badge-bientot", "Bientôt")], { onclick: () => changer_onglet("imports") }),
+      ]),
+    ]),
+  ]);
+}
+
+function ce_qui_manque(m) {
+  // vient de l'exterieur : le message refuse ou a preciser. determine ici : une phrase qui dit quoi faire
+  if (m.code === "question_refusee") return "Une explication demande de comprendre pourquoi. Aujourd'hui, je sais compter des lignes, les regrouper et les classer.";
+  if (String(m.reponse || "").toLowerCase().includes("colonne")) return "Cette colonne n'existe pas dans ce dataset. Choisissez un autre dataset dans « Données interrogées », ou posez une autre question.";
+  return "Dites ce que vous voulez compter et, si possible, par quoi le regrouper. Exemple : le nombre de marchés par type de marché.";
+}
+
+function carte_erreur(discussion, m) {
+  // quota atteint, service indisponible ou serveur injoignable : un message court et un bouton pour reessayer
+  return el("div", "carte-erreur", [
+    el("span", null, icone("alerte", 28), { style: "color:var(--rouge);margin-top:2px" }),
+    el("div", null, [
+      el("h3", null, titre_de_l_erreur(m)),
+      el("p", null, majuscule(m.reponse)),
+      el("button", "bouton-second appui", [icone("reessayer", 18), "Réessayer"], { onclick: () => reessayer(discussion, m) }),
+    ]),
+  ]);
+}
+
+function titre_de_l_erreur(m) {
+  // vient de l'exterieur : le message en erreur. determine ici : un titre court selon le code du backend
+  if (m.code === "quotas_requetes_atteint") return "Limite de questions atteinte";
+  if (m.code === "indisponible") return "Service indisponible";
+  return "Pas de connexion";
+}
+
+function majuscule(texte) {
+  // les messages du backend commencent parfois par une minuscule : on met la majuscule a l'affichage seulement
+  const t = String(texte || "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function en_phrase(raison) {
+  // "ce calcul n'est pas encore pris en charge" -> "Ce calcul n'est pas encore pris en charge."
+  const texte = String(raison || "ce calcul n'est pas encore pris en charge");
+  return texte.charAt(0).toUpperCase() + texte.slice(1) + (texte.endsWith(".") ? "" : ".");
+}
+
+function carte_reussite(m) {
+  // vient de l'exterieur : le message, avec ce que le backend a rendu (reponse, spec, provenance, resultat)
+  // determine ici : la carte "papier" : phrase, chiffres, bloc source, actions
+  const p = m.provenance, r = m.resultat || {}, frais = etat.frais === m.id;
+  const carte = el("article", "papier sur-papier");
+  carte.appendChild(el("p", "phrase-reponse", m.reponse));
+
+  if (!r.calcule) { // le backend ne sait pas encore faire ce calcul : on le dit, on n'invente aucun chiffre
+    carte.appendChild(el("div", "sans-calcul", [el("b", null, "Pas de chiffre pour l'instant"), el("span", null, en_phrase(r.raison))]));
+  } else if (!m.spec.group_by.length || !r.lignes || r.lignes.length === 0) {
+    carte.appendChild(el("div", "gros-chiffre", [formater(r.total), el("small", null, m.spec.metric ? "valeurs renseignées" : "lignes")]));
+  } else {
+    carte.appendChild(dessiner_barres(m));
+  }
+
+  carte.appendChild(comment_cest_calcule(m, p, r));
+
+  if (p) carte.appendChild(bloc_source(m, p, frais));
+
+  carte.appendChild(el("div", "actions", [
+    el("button", "action appui", "Copier la citation", { onclick: () => p && copier_citation(ecrire_citation(p)) }),
+    el("button", "action appui", ["Exporter", el("span", "badge-papier", "Bientôt")], { onclick: () => ouvrir_feuille("bientot", { cle: "exporter" }) }),
+  ]));
+  return carte;
+}
+
+function bloc_source(m, p, frais) {
+  // vient de l'exterieur : le message, sa provenance (celle du backend) et si la reponse vient d'arriver
+  // determine ici : le bloc "Source" : le cachet, "Fichier verifie" et les six informations
+  const infos = [["Source", p.source], ["Dataset", p.dataset], ["Version", p.version], ["Période", p.periode], ["Fichier", p.fichier], ["Feuille", p.feuille]]
+    .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
+  return el("div", "bloc-source", [
+    el("div", "source-entete", [
+      el("span", "cachet" + (frais ? " frais" : ""), [el("span", "onde"), dessiner_sceau(p.empreinte, 56, "papier", "hash", frais)]),
+      el("div", "source-texte", [
+        el("b", null, "Source"),
+        el("div", "verifie", [icone("coche", 16), el("span", null, "Fichier vérifié"), el("span", "mono accent", p.empreinte.slice(0, 12))]),
+      ]),
+      el("button", "bouton-preuve appui", "Dossier de preuve", { onclick: () => ouvrir_feuille("preuve", { id: m.id }) }),
+    ]),
+    el("div", "grille-infos", infos.map(([cle, valeur]) => el("div", null, [el("span", null, cle), el("b", null, String(valeur))]))),
+    ]);
+}
+
+function comment_cest_calcule(m, p, r) {
+  // vient de l'exterieur : le message, sa provenance et son resultat
+  // determine ici : les etapes que le serveur a faites, puis la spec en JSON pour qui veut la voir
+  const nom_du_dataset = p ? [p.dataset, p.version ? "version " + p.version : null, p.periode ? "période " + p.periode : null].filter(Boolean).join(", ") : "Choisi par le serveur";
+  const etapes = [
+    ["Question comprise", m.question, ""],
+    ["Dataset choisi", nom_du_dataset, ""],
+    ["Demande validée", "Le serveur vérifie la demande avant de l'exécuter.", ""],
+    r.calcule ? ["Comptage fait par le serveur", "Le chiffre vient des lignes du fichier" + (p && p.fichier ? " " + p.fichier : "") + ".", ""]
+      : ["Calcul pas encore pris en charge", "Seul le comptage existe pour l'instant.", "plus-tard"],
+  ];
+  const boite = el("details", "comment", [
+    el("summary", null, [el("span", "fleche", icone("chevron", 18)), "Comment c'est calculé"]),
+    el("ol", "etapes", etapes.map(([titre, phrase, classe]) => el("li", classe, [
+      el("span", "rond-etape", classe ? null : icone("coche", 14)),
+      el("span", null, [el("b", null, titre), el("span", "detail", phrase)]),
+    ]))),
+    el("details", "detail-spec", [el("summary", null, "Voir la spec"), el("pre", "spec mono", JSON.stringify(m.spec, null, 2))]),
+  ]);
+  boite.open = !!m.comment_ouvert;
+  boite.addEventListener("toggle", e => { if (e.target === boite) m.comment_ouvert = boite.open; }); // la carte se redessine : on retient
+  return boite;
+}
+
+function dessiner_barres(m) {
+  // vient de l'exterieur : le message. Les lignes sont deja comptees et triees par le backend
+  // determine ici : une barre par ligne, la plus grande pleine. Au-dela de 10 lignes, un bouton pour voir les autres
+  const lignes = m.resultat.lignes;
+  const maximum = lignes.reduce((plus_grand, l) => Math.max(plus_grand, l.nombre), 1);
+  const visibles = m.tout_voir ? lignes : lignes.slice(0, MESSAGES_PAR_PAGE);
+  const liste = el("ul", "barres");
+  visibles.forEach((l, i) => {
+    const nom = m.spec.group_by.map(colonne => l[colonne]).join(" · ");
+    const remplie = el("i");
+    remplie.style.width = Math.max(4, Math.round(l.nombre / maximum * 100)) + "%";
+    remplie.style.animationDelay = Math.min(i * 90, 700) + "ms";
+    liste.appendChild(el("li", null, [
+      el("div", "barre-ligne", [el("span", null, nom), el("span", "barre-valeur", formater(l.nombre))]),
+      el("div", "barre-piste", remplie),
+    ]));
+  });
+  const reste = lignes.length - visibles.length;
+  const boite = el("div", null, liste);
+  if (reste > 0) {
+    boite.appendChild(el("div", "plus-de-lignes", el("button", "action appui", `Voir les ${formater(reste)} autres lignes`, { onclick: () => { m.tout_voir = true; dessiner_principal(); } })));
+  }
+  return boite;
+}
+
+/* ---------- onglet Depot : les datasets, les documents, le parcours d'un fichier ---------- */
+function dessiner_depot(colonne) {
+  const segments = [["datasets", "Datasets"], ["documents", "Documents"], ["traitements", "Traitements"]];
+  colonne.appendChild(el("div", "segments", segments.map(([cle, titre]) =>
+    el("button", "segment appui" + (etat.segment_depot === cle ? " actif" : ""), titre,
+      { role: "tab", "aria-selected": etat.segment_depot === cle ? "true" : "false", onclick: () => { etat.segment_depot = cle; dessiner_principal(); } })), { role: "tablist", "aria-label": "Contenu du dépôt" }));
+
+  const nd = etat.datasets.length, nc = etat.documents.length;
+  const note = etat.segment_depot === "datasets" ? `${nd} dataset${nd > 1 ? "s" : ""} disponible${nd > 1 ? "s" : ""}`
+    : etat.segment_depot === "documents" ? `${nc} document${nc > 1 ? "s" : ""} disponible${nc > 1 ? "s" : ""}`
+    : "Du fichier déposé à la recherche";
+  colonne.appendChild(el("div", "bande-depot", [
+    el("span", "note-depot", note),
+    el("button", "bouton-second appui", [icone("deposer", 18), "Importer"], { onclick: () => ouvrir_feuille("importer", {}) }),
+  ]));
+
+  if (etat.segment_depot === "datasets") {
+    if (!etat.serveur_ok) {
+      colonne.appendChild(el("p", "vide-depot", "Impossible de lire le dépôt : le serveur ne répond pas."));
+      colonne.appendChild(el("button", "bouton-second appui", [icone("reessayer", 18), "Réessayer"], { onclick: async () => { await charger_datasets(); dessiner_tout(); } }));
+    }
+    for (const d of etat.datasets) colonne.appendChild(ligne_dataset(d, null));
+  } else if (etat.segment_depot === "documents") {
+    if (nc === 0) colonne.appendChild(el("p", "vide-depot", "Aucun document dans le dépôt pour l'instant. Les PDF déposés apparaîtront ici, avec leurs passages."));
+    for (const d of etat.documents) {
+      colonne.appendChild(el("button", "ligne-depot appui", [
+        dessiner_sceau("", 52, "sombre", "vide", false),
+        el("span", "texte-ligne", [el("span", "q", d.titre), el("span", "etat", d.source), el("span", "lieu", `${d.nombre_pages} pages, ${d.nombre_chunks} passages`)]),
+        icone("chevron", 20),
+      ], { onclick: () => ouvrir_document(d) }));
+    }
+  } else {
+    colonne.appendChild(el("ol", "etapes", TRAITEMENTS.map(([titre, phrase, fait]) =>
+      el("li", fait ? "" : "plus-tard", el("button", "bouton-etape", [
+        el("span", "rond-etape", fait ? icone("coche", 14) : null),
+        el("span", null, [el("b", null, titre), el("span", "detail", phrase)]),
+      ], { onclick: () => { if (!fait) ouvrir_feuille("bientot", { cle: "index" }); } })))));
+    colonne.appendChild(el("p", "note", "Chaque fichier garde son empreinte SHA-256. Si le fichier change, son sceau change.", { style: "margin-top:6px" }));
+  }
+}
+
+function ecrire_version(d) {
+  // vient de l'exterieur : un dataset rendu par GET /datasets
+  const morceaux = [];
+  if (d.derniere_version !== null && d.derniere_version !== undefined) morceaux.push("Version " + d.derniere_version);
+  if (d.periode) morceaux.push("période " + d.periode);
+  return morceaux.join(", ") || "Pas encore de version";
+}
+
+/* =====================================================================
+   8. les actions : ce qui se passe quand on appuie
+   ===================================================================== */
+function defiler_vers_la_derniere_question() {
+  setTimeout(() => {
+    const questions = document.querySelectorAll(".rang-question");
+    const derniere = questions[questions.length - 1];
+    if (derniere) derniere.scrollIntoView({ block: "start", behavior: reduire_les_animations() ? "auto" : "smooth" });
+  }, 70);
+}
+
+function donner_le_focus_au_champ() {
+  setTimeout(() => { const champ = document.getElementById("champ"); if (champ && champ.offsetParent !== null) champ.focus(); }, 90);
+}
+
+function changer_onglet(cle) {
+  etat.onglet = cle;
+  etat.parcours = null;
+  etat.menu_ouvert = false;
+  dessiner_tout();
+  if (cle === "questions") defiler_vers_la_derniere_question();
+  else document.getElementById("defilement").scrollTop = 0;
+}
+
+function ouvrir_discussion(id) {
+  etat.courante = id;
+  etat.parcours = null;
+  etat.onglet = "questions";
+  etat.menu_ouvert = false;
+  dessiner_tout();
+  defiler_vers_la_derniere_question();
+}
+
+function nouvelle_discussion() {
+  etat.courante = null;
+  etat.parcours = null;
+  etat.portee = null; // une nouvelle discussion repart de "Tous les datasets" : on choisit ses donnees avant, ou on laisse le serveur choisir
+  etat.onglet = "questions";
+  etat.menu_ouvert = false;
+  document.getElementById("champ").value = "";
+  dessiner_tout();
+  donner_le_focus_au_champ();
+}
+
+let element_avant_menu = null;
+function ouvrir_menu() {
+  element_avant_menu = document.activeElement;
+  etat.menu_ouvert = true;
+  dessiner_menu();
+  setTimeout(() => { const b = document.getElementById("nouvelle-discussion"); if (b) b.focus(); }, 120);
+}
+function fermer_menu() {
+  etat.menu_ouvert = false;
+  dessiner_menu();
+  setTimeout(() => { if (element_avant_menu && element_avant_menu.focus) element_avant_menu.focus(); }, 60);
+}
+
+/* =====================================================================
+   9. les feuilles : des fenetres qui montent du bas (centrees sur grand ecran)
+   ===================================================================== */
+let element_avant_feuille = null;
+
+function ouvrir_feuille(type, donnees) {
+  // vient de l'exterieur : le type de feuille (preuve, dataset, document, bientot...) et ses donnees
+  element_avant_feuille = document.activeElement;
+  etat.feuille = { type: type, donnees: donnees || {} };
+  dessiner_feuille();
+  setTimeout(() => { const premier = document.querySelector(".feuille [data-premier]"); if (premier) premier.focus({ preventScroll: true }); }, 90);
+}
+
+function fermer_feuille(rendre_le_focus = true) {
+  etat.feuille = null;
+  dessiner_feuille();
+  if (!rendre_le_focus) return;
+  const avant = element_avant_feuille;
+  setTimeout(() => { if (avant && avant.focus && document.contains(avant)) avant.focus(); }, 50);
+}
+
+function touche_feuille(e) {
+  if (e.key === "Escape") { fermer_feuille(); return; }
+  if (e.key !== "Tab") return;
+  // le focus reste dans la feuille : Tab sur le dernier bouton revient au premier
+  const feuille = document.querySelector(".feuille");
+  if (!feuille) return;
+  const cibles = Array.from(feuille.querySelectorAll("button,input,summary")).filter(c => !c.disabled);
+  if (cibles.length === 0) return;
+  const premiere = cibles[0], derniere = cibles[cibles.length - 1];
+  if (e.shiftKey && document.activeElement === premiere) { e.preventDefault(); derniere.focus(); }
+  else if (!e.shiftKey && document.activeElement === derniere) { e.preventDefault(); premiere.focus(); }
+}
+
+function entete_feuille(titre, premier = true) {
+  return el("div", "feuille-haut", [
+    el("h2", null, titre),
+    el("button", "rond appui", icone("fermer"), { "aria-label": "Fermer", "data-premier": premier, onclick: () => fermer_feuille() }),
+  ]);
+}
+
+function ligne_option(titre, sous_titre, extra, action, actif) {
+  // un bouton large : un titre, une phrase en dessous, et a droite "Bientôt", une coche ou une fleche
+  return el("button", "option appui" + (actif ? " actif" : ""), [
+    el("span", "texte-ligne", [el("span", "q", titre), sous_titre ? el("span", "etat", sous_titre) : null]),
+    extra,
+  ], { role: actif !== undefined ? "radio" : null, "aria-checked": actif !== undefined ? String(actif) : null, onclick: action });
+}
+
+const etiquette_bientot = () => el("span", "badge-bientot", "Bientôt");
+
+function dessiner_feuille() {
+  const zone = document.getElementById("zone-feuille");
+  zone.replaceChildren();
+  if (!etat.feuille) return;
+  const { titre, contenu } = construire_feuille(etat.feuille);
+  zone.appendChild(el("div", "calque", [
+    el("button", "calque-fond", null, { tabindex: "-1", "aria-hidden": "true", onclick: () => fermer_feuille() }),
+    el("div", "feuille", [el("div", "poignee"), contenu], { role: "dialog", "aria-modal": "true", "aria-label": titre }),
+  ], { onkeydown: touche_feuille }));
+}
+
+function construire_feuille(f) {
+  // vient de l'exterieur : la feuille demandee { type, donnees }
+  // determine ici : son titre (pour les lecteurs d'ecran) et son contenu
+  const d = f.donnees;
+
+  if (f.type === "preuve") {
+    const trouve = trouver_message(d.id);
+    if (!trouve || !trouve.message.provenance) return { titre: "Dossier de preuve", contenu: [entete_feuille("Dossier de preuve"), el("p", "note", "Cette réponse n'a pas de provenance.")] };
+    const m = trouve.message, p = m.provenance, calcule = m.resultat && m.resultat.calcule;
+    const infos = [["Source", p.source], ["Dataset", p.dataset], ["Version", p.version], ["Période", p.periode], ["Fichier", p.fichier], ["Feuille", p.feuille]]
+      .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
+    const etapes = [
+      ["Question reçue", m.question, ""],
+      ["Dataset retenu", `${p.dataset}, version ${p.version}`, ""],
+      ["Spec validée", "Le serveur a vérifié la demande avant de l'exécuter.", ""],
+      ["Fichier vérifié", "Empreinte SHA-256 : " + p.empreinte.slice(0, 12), ""],
+      calcule ? ["Comptage effectué", "Le chiffre vient du fichier, calculé par le programme.", ""] : ["Calcul non pris en charge", "Seul le comptage existe pour l'instant.", "plus-tard"],
+    ];
+    const citation = ecrire_citation(p);
+    return { titre: "Dossier de preuve", contenu: [
+      entete_feuille("Dossier de preuve"),
+      el("div", "empreinte-grande", [
+        el("span", "cachet frais", [el("span", "onde"), dessiner_sceau(p.empreinte, 120, "sombre", "hash", true)]),
+        el("div", null, [
+          el("div", null, "Fichier vérifié", { style: "font-weight:600" }),
+          el("p", "mono empreinte", [el("span", "accent", p.empreinte.slice(0, 12)), el("span", "pale", p.empreinte.slice(12))]),
+          el("p", "note", "Empreinte SHA-256 du fichier d'origine. Même fichier, même sceau."),
+        ], { style: "min-width:0" }),
+      ]),
+      el("dl", "infos", infos.map(([cle, valeur]) => [el("dt", null, cle), el("dd", null, String(valeur))])),
+      el("h3", null, "Parcours de la réponse"),
+      el("ol", "etapes", etapes.map(([t, phrase, classe]) => el("li", classe, [
+        el("span", "rond-etape", icone("coche", 14)),
+        el("span", null, [el("b", null, t), el("span", "detail", phrase)]),
+      ]))),
+      el("details", "detail-spec", [el("summary", null, "Voir la spec"), el("pre", "spec mono", JSON.stringify(m.spec, null, 2))]),
+      el("p", "citation", citation),
+      el("div", "rangee-boutons", [
+        el("button", "bouton-principal appui", "Copier la citation", { onclick: () => copier_citation(citation) }),
+        el("button", "bouton-second appui", "Ouvrir le fichier d'origine", { onclick: () => ouvrir_feuille("bientot", { cle: "lien_origine" }) }),
+        el("button", "bouton-second appui", "Historique des versions", { onclick: () => ouvrir_feuille("bientot", { cle: "versions" }) }),
+      ]),
+    ] };
+  }
+
+  if (f.type === "dataset") {
+    const ds = etat.datasets.find(x => x.dataset_id === d.id);
+    if (!ds) return { titre: "Dataset", contenu: [entete_feuille("Dataset")] };
+    const connue = etat.empreintes[ds.dataset_id];
+    const infos = [["Source", ds.source], ["Version", ds.derniere_version], ["Période", ds.periode], ["Feuille", ds.feuille], ["Fichier", connue ? connue.fichier : null]]
+      .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
+    return { titre: ds.dataset, contenu: [
+      entete_feuille(ds.dataset),
+      el("div", "empreinte-grande", [
+        dessiner_sceau(connue ? connue.empreinte : "", 84, "sombre", connue ? "hash" : "vide", false),
+        connue
+          ? el("p", "mono empreinte", [el("span", "accent", connue.empreinte.slice(0, 12)), el("span", "pale", connue.empreinte.slice(12))], { style: "margin:0" })
+          : el("p", "note", "L'empreinte du fichier est vérifiée à la première question posée sur ce dataset."),
+      ]),
+      el("dl", "infos", infos.map(([cle, valeur]) => [el("dt", null, cle), el("dd", null, String(valeur))])),
+      el("div", "rangee-boutons", el("button", "bouton-principal appui", "Interroger ce dataset", { onclick: () => interroger_ce_dataset(ds) })),
+      el("div", "liste-options", [
+        ligne_option("Aperçu des lignes", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "apercu" })),
+        ligne_option("Historique des versions", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "versions" })),
+        ligne_option("Transformer ce dataset", null, el("span", "badge-bientot", "Bientôt"), () => ouvrir_feuille("bientot", { cle: "constructeur" })),
+        ligne_option("Fiche de données", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "fiche_donnees" })),
+        ligne_option("Ouvrir le lien d'origine", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "lien_origine" })),
+      ]),
+    ] };
+  }
+
+  if (f.type === "document") {
+    const doc = d.doc;
+    const contenu = [entete_feuille(doc.titre)];
+    if (d.chargement) { contenu.push(el("p", "note", "Chargement des passages…", { role: "status" })); return { titre: doc.titre, contenu }; }
+    if (d.erreur) { contenu.push(el("p", "note", "Impossible de lire les passages de ce document pour le moment.")); return { titre: doc.titre, contenu }; }
+
+    const pages = Array.from(new Set(d.passages.map(c => c.page))).sort((a, b) => a - b);
+    const index = Math.min(d.page_index, Math.max(pages.length - 1, 0));
+    const p = d.provenance;
+    const infos = [["Source", doc.source], ["Fichier", doc.fichier], ["Période", doc.periode], ["Pages", doc.nombre_pages], ["Pages sans texte", doc.nombre_pages_sans_texte], ["Passages", doc.nombre_chunks]]
+      .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
+    contenu.push(
+      el("div", "empreinte-grande", [
+        dessiner_sceau(p ? p.empreinte : "", 84, "sombre", p ? "hash" : "vide", false),
+        p ? el("p", "mono empreinte", [el("span", "accent", p.empreinte.slice(0, 12)), el("span", "pale", p.empreinte.slice(12))], { style: "margin:0" }) : null,
+      ]),
+      el("dl", "infos", infos.map(([cle, valeur]) => [el("dt", null, cle), el("dd", null, String(valeur))])),
+      el("h3", null, pages.length ? "Passages de la page " + pages[index] : "Passages"),
+      el("div", "liste-options", d.passages.filter(c => c.page === pages[index]).map(c => el("div", "passage", [el("b", null, `Passage ${c.numero}, ${formater(c.nombre_caracteres)} caractères`), c.texte])), { style: "margin-top:0" }),
+      el("div", "pagination", [
+        el("button", "bouton-second appui", "Page précédente", { disabled: index <= 0, onclick: () => { d.page_index = index - 1; dessiner_feuille(); } }),
+        el("button", "bouton-second appui", "Page suivante", { disabled: index >= pages.length - 1, onclick: () => { d.page_index = index + 1; dessiner_feuille(); } }),
+      ]),
+      el("div", "liste-options", [
+        ligne_option("Chercher dans ce document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "recherche_documents" })),
+        ligne_option("Poser une question au document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "question_document" })),
+        ligne_option("Résumer ce document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "resume" })),
+        doc.nombre_pages_sans_texte > 0 ? ligne_option(`Lire les ${doc.nombre_pages_sans_texte} pages sans texte (OCR)`, null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "ocr" })) : null,
+      ]),
+    );
+    return { titre: doc.titre, contenu };
+  }
+
+  if (f.type === "bientot") {
+    const [titre, phrase] = BIENTOT[d.cle] || ["Bientôt", "Cette fonction arrivera dans une prochaine version."];
+    return { titre: "Bientôt disponible : " + titre, contenu: el("div", "bientot-boite", [
+      el("div", null, [dessiner_sceau("", 84, "sombre", "vide", true), el("button", "rond appui", icone("fermer"), { "aria-label": "Fermer", onclick: () => fermer_feuille() })],
+        { style: "display:flex;width:100%;align-items:flex-start;justify-content:space-between" }),
+      el("span", "badge-bientot", "Bientôt disponible"),
+      el("h2", null, titre),
+      el("p", null, phrase),
+      el("button", "bouton-principal appui", "Compris", { "data-premier": true, onclick: () => fermer_feuille() }),
+    ]) };
+  }
+
+  if (f.type === "reglages") {
+    const economie = el("button", "interrupteur appui" + (etat.econome ? " actif" : ""), el("i"),
+      { role: "switch", "aria-label": "Mode économe", "aria-checked": String(etat.econome), onclick: e => basculer_econome(e.currentTarget) });
+    return { titre: "Réglages", contenu: [
+      entete_feuille("Réglages"),
+      el("div", "reglage", [el("div", "texte-ligne", [el("span", "q", "Apparence"), el("span", "etat", "Auto suit le réglage de votre appareil."),
+        el("div", "puces", [["auto", "Auto"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([cle, nom]) =>
+          el("button", "puce appui" + (theme_choisi() === cle ? " actif" : ""), nom, { "aria-pressed": String(theme_choisi() === cle), onclick: () => { appliquer_theme(cle); dessiner_tout(); dessiner_feuille(); } })))])]),
+      el("div", "reglage", [el("div", "texte-ligne", [el("span", "q", "Mode économe"), el("span", "etat", "Sans animations ni flou, pour économiser la batterie.")]), economie]),
+      el("div", "reglage", [el("div", "texte-ligne", [el("span", "q", "Langue"), el("span", "etat", "Français")]), el("button", "bouton-second appui", "Autres langues", { onclick: () => ouvrir_feuille("bientot", { cle: "langue" }) })]),
+      el("div", "reglage", [el("div", "texte-ligne", [el("span", "q", "Quotas de questions"), el("span", "etat", "Questions restantes et remise à zéro.")]), el("button", "bouton-second appui", "Voir", { onclick: () => ouvrir_feuille("bientot", { cle: "quotas" }) })]),
+      el("p", "note", "Chaque chiffre est calculé par le programme à partir d'un fichier du dépôt. L'IA comprend la question, elle ne calcule jamais.", { style: "margin-top:16px" }),
+    ] };
+  }
+
+  if (f.type === "portee") {
+    const options = [ligne_option("Tous les datasets", "Le dataset le plus pertinent est choisi pour vous", portee_courante() === null ? icone("coche", 22) : null, () => choisir_portee(null), portee_courante() === null)];
+    for (const ds of etat.datasets) {
+      options.push(ligne_option(ds.dataset, ecrire_version(ds), portee_courante() === ds.dataset_id ? icone("coche", 22) : null, () => choisir_portee(ds.dataset_id), portee_courante() === ds.dataset_id));
+    }
+    options.push(ligne_option("Un document", "Rapports et guides en PDF", etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "question_document" })));
+    return { titre: "Données interrogées", contenu: [entete_feuille("Que voulez-vous interroger ?"), el("div", "liste-options", options, { role: "radiogroup", "aria-label": "Données interrogées" })] };
+  }
+
+  if (f.type === "importer") {
+    const choix = [["importer_pdf", "Importer un PDF", "Rapport, guide, décret"], ["importer_tableau", "Importer un tableau", "Fichier xlsx ou csv"], ["importer_lien", "Coller un lien", "Adresse d'un fichier public"], ["importer_scan", "Photo ou scan", "Lecture du texte par OCR"]];
+    return { titre: "Ajouter au dépôt", contenu: [entete_feuille("Ajouter au dépôt"), el("div", "liste-options", choix.map(([cle, titre, phrase]) => ligne_option(titre, phrase, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: cle }))))] };
+  }
+
+  if (f.type === "constructeur") {
+    return { titre: "Constructeur de dataset", contenu: [
+      entete_feuille("Constructeur de dataset"),
+      el("p", "note", "Les transformations s'enchaînent dans cet ordre. Le serveur valide chacune avant de l'exécuter.", { style: "margin-bottom:10px" }),
+      el("ol", "etapes", ETAPES_CONSTRUCTEUR.map(([nom, operations]) => el("li", "neutre", [
+        el("span", "rond-etape"),
+        el("span", null, [el("b", null, nom), el("span", "puces", operations.map(op =>
+          el("button", "puce appui" + (etat.operation === op ? " actif" : ""), op, { "aria-pressed": String(etat.operation === op), onclick: () => { etat.operation = op; dessiner_feuille(); } })))], { style: "min-width:0" }),
+      ]))),
+      el("div", "explication", [el("b", null, etat.operation), " : " + OPERATIONS[etat.operation]]),
+      el("div", "rangee-boutons", el("button", "bouton-principal appui", "Créer le dataset", { onclick: () => ouvrir_feuille("bientot", { cle: "constructeur" }) })),
+    ] };
+  }
+
+  if (f.type === "menu") {
+    const disc = etat.discussions.find(x => x.id === d.id);
+    if (!disc) return { titre: "Discussion", contenu: [entete_feuille("Discussion")] };
+    return { titre: "Options de la discussion", contenu: [
+      entete_feuille(disc.titre),
+      el("div", "liste-options", [
+        ligne_option("Renommer", null, null, () => ouvrir_feuille("renommer", { id: disc.id })),
+        ligne_option("Supprimer", null, null, () => ouvrir_feuille("supprimer", { id: disc.id })),
+      ]),
+    ] };
+  }
+
+  if (f.type === "renommer") {
+    const disc = etat.discussions.find(x => x.id === d.id);
+    if (!disc) return { titre: "Renommer", contenu: [entete_feuille("Renommer")] };
+    const champ = el("input", "champ-texte", null, { id: "nom-discussion", type: "text", value: disc.titre, maxlength: "60", "data-premier": true,
+      onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); renommer(disc.id, e.currentTarget.value); } } });
+    return { titre: "Renommer la discussion", contenu: [
+      entete_feuille("Renommer la discussion", false),
+      el("label", null, "Nom de la discussion", { for: "nom-discussion", style: "font-size:14px;color:var(--texte2)" }),
+      champ,
+      el("div", "rangee-boutons", [
+        el("button", "bouton-principal appui", "Enregistrer", { onclick: () => renommer(disc.id, champ.value) }),
+        el("button", "bouton-second appui", "Annuler", { onclick: () => fermer_feuille() }),
+      ]),
+    ] };
+  }
+
+  if (f.type === "supprimer") {
+    const disc = etat.discussions.find(x => x.id === d.id);
+    if (!disc) return { titre: "Supprimer", contenu: [entete_feuille("Supprimer")] };
+    return { titre: "Supprimer la discussion", contenu: [
+      el("div", "feuille-haut", el("h2", null, "Supprimer cette discussion ?")),
+      el("p", null, `« ${disc.titre} » et ses ${disc.messages.length} message${disc.messages.length > 1 ? "s" : ""} seront effacés de cet appareil. Cette action est définitive.`, { style: "margin:0;color:var(--texte2)" }),
+      el("div", "rangee-boutons", [
+        el("button", "bouton-principal appui", "Supprimer la discussion", { "data-premier": true, onclick: () => supprimer(disc.id) }),
+        el("button", "bouton-second appui", "Garder", { onclick: () => fermer_feuille() }),
+      ]),
+    ] };
+  }
+
+  return { titre: "Fenêtre", contenu: [entete_feuille("Fenêtre")] };
+}
+
+function choisir_portee(dataset_id) {
+  changer_de_portee(dataset_id);
+  fermer_feuille(false);
+  dessiner_tout();
+  donner_le_focus_au_champ();
+}
+
+function interroger_ce_dataset(ds) {
+  // vient de l'exterieur : un dataset (rendu par GET /datasets). determine ici : une discussion vide, qui ne parlera que de lui
+  etat.portee = ds.dataset_id;
+  etat.courante = null;
+  etat.parcours = null;
+  etat.onglet = "questions";
+  document.getElementById("champ").value = "";
+  fermer_feuille(false);
+  dessiner_tout();
+  toast("Vous interrogez : " + ds.dataset);
+  donner_le_focus_au_champ();
+}
+
+async function ouvrir_document(doc) {
+  // vient de l'exterieur : un document rendu par GET /documents
+  // determine ici : la feuille du document, avec ses passages lus sur GET /documents/{id}/chunks
+  const donnees = { doc: doc, chargement: true, erreur: false, passages: [], provenance: null, page_index: 0 };
+  ouvrir_feuille("document", donnees);
+  try {
+    const reponse = await fetch(`/documents/${doc.document_id}/chunks`);
+    const contenu = await reponse.json();
+    if (contenu.code !== "succes") throw new Error(contenu.reponse || "echec");
+    donnees.passages = contenu.chunks;
+    donnees.provenance = contenu.provenance;
+  } catch (erreur) {
+    donnees.erreur = true;
+  }
+  donnees.chargement = false;
+  if (etat.feuille && etat.feuille.donnees === donnees) dessiner_feuille(); // seulement si la feuille est toujours celle-la
+}
+
+function appliquer_theme(choix) {
+  // vient de l'exterieur : "auto", "clair" ou "sombre". determine ici : l'attribut data-theme, la couleur de la barre du navigateur et la memoire
+  const racine = document.documentElement;
+  if (choix === "clair" || choix === "sombre") racine.setAttribute("data-theme", choix); else racine.removeAttribute("data-theme");
+  try { if (choix === "auto") localStorage.removeItem(CLE_THEME); else localStorage.setItem(CLE_THEME, choix); } catch (erreur) { /* pas de memoire : le choix vaut pour cette page */ }
+  const clair = choix === "clair" || (choix === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", clair ? "#f6f2ea" : "#15110e");
+}
+
+function theme_choisi() {
+  const t = document.documentElement.getAttribute("data-theme");
+  return t === "clair" || t === "sombre" ? t : "auto";
+}
+
+function basculer_econome(bouton) {
+  etat.econome = !etat.econome;
+  try { localStorage.setItem(CLE_ECONOME, etat.econome ? "1" : "0"); } catch (erreur) { /* pas grave */ }
+  bouton.classList.toggle("actif", etat.econome);
+  bouton.setAttribute("aria-checked", String(etat.econome));
+  document.getElementById("appli").classList.toggle("econome", etat.econome);
+}
+
+function renommer(id, nom) {
+  const disc = etat.discussions.find(x => x.id === id);
+  const propre = String(nom || "").trim();
+  if (disc && propre) { disc.titre = propre.slice(0, 60); enregistrer(); }
+  fermer_feuille(false);
+  dessiner_menu();
+}
+
+function supprimer(id) {
+  etat.discussions = etat.discussions.filter(x => x.id !== id);
+  if (etat.courante === id) etat.courante = null;
+  enregistrer();
+  fermer_feuille(false);
+  dessiner_tout();
+  toast("Discussion supprimée");
+}
+
+/* =====================================================================
+   10. le demarrage
+   ===================================================================== */
+function demarrer() {
+  try { etat.econome = localStorage.getItem(CLE_ECONOME) === "1"; } catch (erreur) { /* on garde la valeur par defaut */ }
+  appliquer_theme(theme_choisi()); // remet la couleur de la barre du navigateur selon le theme
+  recharger();
+
+  // les boutons fixes de la page (leurs dessins)
+  document.getElementById("marque-sceau").appendChild(dessiner_sceau("", 44, "sombre", "marque", false));
+  document.getElementById("burger").appendChild(icone("menu"));
+  document.getElementById("fermer-menu").appendChild(icone("fermer"));
+  document.getElementById("reglages-haut").appendChild(icone("reglages"));
+  document.getElementById("nouvelle-discussion").append(icone("plus"), "Nouvelle discussion");
+  document.getElementById("bouton-ajouter").appendChild(icone("plus"));
+  document.getElementById("nouvelle-haut").append(icone("plus", 18), "Nouvelle");
+  construire_navigation();
+
+  document.getElementById("nouvelle-discussion").addEventListener("click", nouvelle_discussion);
+  document.getElementById("nouvelle-haut").addEventListener("click", nouvelle_discussion);
+  document.getElementById("burger").addEventListener("click", ouvrir_menu);
+  document.getElementById("fermer-menu").addEventListener("click", fermer_menu);
+  document.getElementById("voile").addEventListener("click", fermer_menu);
+  document.getElementById("reglages-haut").addEventListener("click", () => ouvrir_feuille("reglages", {}));
+  document.getElementById("reglages-menu").addEventListener("click", () => ouvrir_feuille("reglages", {}));
+  document.getElementById("bouton-ajouter").addEventListener("click", () => ouvrir_feuille("importer", {}));
+  document.getElementById("bouton-portee").addEventListener("click", () => ouvrir_feuille("portee", {}));
+  document.getElementById("menu").addEventListener("keydown", e => { if (e.key === "Escape" && etat.menu_ouvert) fermer_menu(); });
+
+  const champ = document.getElementById("champ");
+  champ.addEventListener("input", () => { mettre_a_jour_bouton_droit(); dessiner_fantome(false); });
+  champ.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); poser(champ.value); } });
+
+  window.addEventListener("online", dessiner_bandeau);
+  window.addEventListener("offline", dessiner_bandeau);
+
+  dessiner_tout();
+  // la liste des datasets et des documents arrive ensuite : on redessine quand elle est la
+  Promise.all([charger_datasets(), charger_documents()]).then(() => { dessiner_tout(); });
+}
+
+demarrer();
+</script>
+</body>
+</html>

@@ -12,8 +12,16 @@ load_dotenv() # Ajoute le content de .env a la var d'env
 MAX_LONGUEUR_QUESTION = 500
 API_URL= "https://openrouter.ai/api/v1/chat/completions"
 API_KEY = os.getenv("OPENROUTER_API_KEY") # Recup depuis la var d'env
-MODELE_LLM="nvidia/nemotron-3-ultra-550b-a55b:free"
+MODELE_LLM="openrouter/free"
 TIMEOUT_SECONDES=30
+
+#constantes dans app/documents/nettoyage.py
+SEUIL_REPETITION = 0.5 # un paragraphe present sur au moins la moitie des pages est un en-tete ou un pied de page
+MIN_PAGES_REPETITION = 3 # en dessous de 3 pages, on ne peut pas savoir ce qui se repete
+LONGUEUR_MAX_REPETE = 150 # un long paragraphe qui se repete est du vrai contenu, on le garde
+
+#constantes dans app/documents/decoupage.py
+TAILLE_MAX_CHUNK = 1000 # nombre de caracteres maximum dans un chunk
 
 #constantes dans app/bdd/connexion.py
 URL_BDD = os.getenv("URL_BDD", "sqlite:///depot.db") # par defaut un fichier sqlite, on pourra mettre postgresql dans .env
