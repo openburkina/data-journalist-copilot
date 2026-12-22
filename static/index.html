@@ -1274,6 +1274,22 @@ function en_phrase(raison) {
   return texte.charAt(0).toUpperCase() + texte.slice(1) + (texte.endsWith(".") ? "" : ".");
 }
 
+function ecrire_chiffre(valeur) {
+  // vient de l'exterieur : la valeur calculee par le backend (un nombre, une date en texte, ou null)
+  // determine ici : ce qu'on affiche en gros. Une colonne vide ne doit pas devenir 0
+  if (valeur === null) return "aucune valeur";
+  if (typeof valeur === "string") return valeur; // une date : on la garde telle quelle
+  return formater(valeur);
+}
+
+function legende_chiffre(spec) {
+  // vient de l'exterieur : la spec validee
+  // determine ici : le petit texte sous le chiffre
+  const NOMS = { sum: "somme", mean: "moyenne", min: "minimum", max: "maximum" };
+  if (spec.aggregation !== "count") return NOMS[spec.aggregation] + " de " + spec.metric;
+  return spec.metric ? "valeurs renseignées" : "lignes";
+}
+
 function carte_reussite(m) {
   // vient de l'exterieur : le message, avec ce que le backend a rendu (reponse, spec, provenance, resultat)
   // determine ici : la carte "papier" : phrase, chiffres, bloc source, actions
@@ -1284,7 +1300,7 @@ function carte_reussite(m) {
   if (!r.calcule) { // le backend ne sait pas encore faire ce calcul : on le dit, on n'invente aucun chiffre
     carte.appendChild(el("div", "sans-calcul", [el("b", null, "Pas de chiffre pour l'instant"), el("span", null, en_phrase(r.raison))]));
   } else if (!m.spec.group_by.length || !r.lignes || r.lignes.length === 0) {
-    carte.appendChild(el("div", "gros-chiffre", [formater(r.total), el("small", null, m.spec.metric ? "valeurs renseignées" : "lignes")]));
+    carte.appendChild(el("div", "gros-chiffre", [ecrire_chiffre(r.valeur_calculee), el("small", null, legende_chiffre(m.spec))]));
   } else {
     carte.appendChild(dessiner_barres(m));
   }
@@ -1326,8 +1342,8 @@ function comment_cest_calcule(m, p, r) {
     ["Question comprise", m.question, ""],
     ["Dataset choisi", nom_du_dataset, ""],
     ["Demande validée", "Le serveur vérifie la demande avant de l'exécuter.", ""],
-    r.calcule ? ["Comptage fait par le serveur", "Le chiffre vient des lignes du fichier" + (p && p.fichier ? " " + p.fichier : "") + ".", ""]
-      : ["Calcul pas encore pris en charge", "Seul le comptage existe pour l'instant.", "plus-tard"],
+    r.calcule ? ["Calcul fait par le serveur", "Le chiffre vient des lignes du fichier" + (p && p.fichier ? " " + p.fichier : "") + ".", ""]
+      : ["Calcul pas encore pris en charge", "Ce calcul n'est pas encore pris en charge.", "plus-tard"],
   ];
   const boite = el("details", "comment", [
     el("summary", null, [el("span", "fleche", icone("chevron", 18)), "Comment c'est calculé"]),
@@ -1551,7 +1567,7 @@ function construire_feuille(f) {
       ["Dataset retenu", `${p.dataset}, version ${p.version}`, ""],
       ["Spec validée", "Le serveur a vérifié la demande avant de l'exécuter.", ""],
       ["Fichier vérifié", "Empreinte SHA-256 : " + p.empreinte.slice(0, 12), ""],
-      calcule ? ["Comptage effectué", "Le chiffre vient du fichier, calculé par le programme.", ""] : ["Calcul non pris en charge", "Seul le comptage existe pour l'instant.", "plus-tard"],
+      calcule ? ["Calcul effectué", "Le chiffre vient du fichier, calculé par le programme.", ""] : ["Calcul non pris en charge", "Ce calcul n'est pas encore pris en charge.", "plus-tard"],
     ];
     const citation = ecrire_citation(p);
     return { titre: "Dossier de preuve", contenu: [

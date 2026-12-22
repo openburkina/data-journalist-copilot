@@ -64,11 +64,33 @@ def ecrire_valeur(valeur): # la valeur d'une case, prete a etre affichee
     return str(valeur).strip()
 
 
+def agreger(colonne, aggregation):
+    colonne = colonne.dropna()
+    if colonne.empty: # si colonne est vide: retourne None
+        return None
+
+    if aggregation == "sum":
+        resultat=colonne.sum()
+    elif aggregation == "mean":
+        resultat=colonne.mean()
+    elif aggregation == "max":
+        resultat=colonne.max()
+    elif aggregation == "min":
+        resultat=colonne.min()
+
+    if isinstance(resultat, pd.Timestamp):  # une date (min ou max sur une colonne de date)
+        return ecrire_valeur(resultat)  #avant : Timestamp('2020-01-31 00:00:00') un objet date---->après : "2020-01-31 un simple texte
+    #ecrire_valeur enlève l'heure (ici 00:00:00, qui n'apporte rien) et en fait un texte.
+    
+    return resultat.item()  # nombre pandas -> nombre python
+    #Pandas a ses propres types (int64), faits pour calculer vite sur de grandes colonnes. Mais mon API répond en JSON (le format texte que l'interface lit), et l'outil qui l'écrit ne connaît pas int64
+
+
 def calculer_sur_tableau(tableau, spec):
     # vient de l'exterieur : le tableau du dataset et la spec validee
     # determine ici : les nombres. Le LLM n'intervient pas, c'est pandas qui compte
-    if spec["aggregation"] != "count" or spec["intent"] == "trend":
-        return {"calcule": False, "raison": "ce calcul n'est pas encore pris en charge (seulement le comptage)"}
+    if spec["intent"] == "trend" or (spec["aggregation"] != "count" and spec["group_by"]):
+        return {"calcule": False, "raison": "ce calcul n'est pas encore pris en charge (évolution dans le temps, ou somme, moyenne, minimum et maximum par groupe)"}
 
     for filtre in spec["filters"]:
         tableau = appliquer_filtre(tableau, filtre)
@@ -77,8 +99,12 @@ def calculer_sur_tableau(tableau, spec):
         tableau = tableau[tableau[spec["metric"]].notna()]
 
     total = len(tableau)
-    if not spec["group_by"]:
-        return {"calcule": True, "total": total, "lignes": [{"nombre": total}]}
+
+    if spec["aggregation"] != "count" and not spec["group_by"]: # somme, moyenne, min ou max, sans groupe
+        valeur = agreger(tableau[spec["metric"]], spec["aggregation"]) # ta fonction fait le calcul(somme, moyenne, min ou max)
+        return {"calcule": True, "valeur_calculee": valeur, "lignes": []} # "valeur_calculee" est le gros chiffre affiche par l'interface
+    if not spec["group_by"]: #sans groupe mais count
+        return {"calcule": True, "valeur_calculee": total, "lignes": [{"nombre": total}]}
 
     groupes = {} # cle = les valeurs simplifiees, pour que "DEMANDE DE PRIX" et "Demande de prix" aillent ensemble
     for _, ligne in tableau.iterrows(): # iterrows donne les lignes une par une
@@ -93,7 +119,7 @@ def calculer_sur_tableau(tableau, spec):
     if spec["limit"] is not None:
         lignes = lignes[:spec["limit"]]
 
-    return {"calcule": True, "total": total, "lignes": lignes}
+    return {"calcule": True, "valeur_calculee": total, "lignes": lignes}
 
 
 def calculer(spec):
