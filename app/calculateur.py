@@ -106,11 +106,27 @@ def calculer_sur_tableau(tableau, spec):
     if not spec["group_by"]: #sans groupe mais count
         return {"calcule": True, "valeur_calculee": total, "lignes": [{"nombre": total}]}
 
+    # COMPTAGE PAR GROUPE (ex : "combien de marchés par type et par nombre de lots ?")
+    # tableau : le contenu du dataset chargé par pandas (après les filtres)
+    # une ligne : un enregistrement entier, avec toutes ses colonnes
+    # spec["group_by"] : les noms des colonnes sur lesquelles on regroupe
+
     groupes = {} # cle = les valeurs simplifiees, pour que "DEMANDE DE PRIX" et "Demande de prix" aillent ensemble
+    # iterrows (pandas) : donne les lignes une par une ; "_" reçoit le numéro de ligne, qu'on n'utilise pas
+
+
     for _, ligne in tableau.iterrows(): # iterrows donne les lignes une par une
+
+        # les cases de cette ligne dans les colonnes de group_by, en texte
+        # ex : ["Demande de prix à commandes", "1.0"]
         valeurs = [ecrire_valeur(ligne[colonne]) for colonne in spec["group_by"]]
+        # la même chose simplifiée (minuscules), pour reconnaître le groupe
+        # tuple (Python) : une liste non modifiable ; une liste ne peut pas servir de clé de dictionnaire
         cle = tuple(simplifier(v) for v in valeurs)
         if cle not in groupes:
+            # zip (Python) : met deux listes face à face (nom de colonne, valeur)
+            # dict : transforme ces paires en dictionnaire
+            # ex : {"TYPE DE MARCHÉ": "Demande de prix à commandes", "Nombre de lots": "1.0"}
             groupes[cle] = dict(zip(spec["group_by"], valeurs)) # on garde la premiere ecriture rencontree
             groupes[cle]["nombre"] = 0
         groupes[cle]["nombre"] += 1
