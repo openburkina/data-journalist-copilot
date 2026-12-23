@@ -79,6 +79,8 @@ Règle : chaque nouveau choix est commenté à l'endroit du code, puis ajouté i
 | Les opérations s'exécutent dans l'ordre de la liste ; un mauvais ordre est refusé, pas corrigé | `validation/controle_transformation.py` | |
 | `convert_unit` exige une colonne de texte, car il cherche le mot de l'unité dans les cases | `validation/controle_transformation.py` | ne sait pas convertir une colonne de nombres (ex : FCFA en millions) |
 | Une case sans le mot de l'unité reste inchangée | `constructeur.py`, `convertir_case` | |
+| `cast` vers numérique : la case doit contenir seulement un nombre bien écrit, sinon case vide et message | `constructeur.py`, `convertir_type` | « 5 000 FCFA » donne vide : il faut d'abord enlever l'unité avec `convert_unit` (facteur 1) |
+| `cast` vers date : jour avant le mois ; formes `03/04/2026`, `03-04-2026`, `2026-04-03` | `constructeur.py`, `convertir_type` | « 3 avril 2026 » n'est pas lue |
 | On prend le nombre juste avant l'unité ; zéro ou plusieurs : case vide et message pour la trace. Un espace entre groupes de 3 chiffres est lu comme séparateur de milliers (« 1 000 » = 1000, donc « lot 2 100 mois » = 2100 : on lit ce qui est écrit). Un nombre mal écrit (« 1 00 », « 1.000 ») donne une case vide, une fourchette aussi (« 2 à 3 mois », « 2-3 mois ») | `constructeur.py`, `convertir_case` | « lot 1 - 3 mois » est pris pour une fourchette ; « 2 jusqu'à 3 mois » n'est pas reconnu et donne 90 |
 | Le facteur est écrit dans la demande (1 mois = 30 jours) | `modele_transformation.py` | approximation : un mois ne fait pas toujours 30 jours |
 
