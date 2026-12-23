@@ -18,6 +18,7 @@ def appel_llm(question,catalogue,erreur=None):
     }
     corps = {
         "model": MODELE_LLM,
+        # choix métier : réponse du LLM limitée à 500 tokens (morceaux de mots), une spec est courte
         "max_tokens": 500,
         "messages": [
             {"role": "system", "content": PROMPT_SYSTEM},

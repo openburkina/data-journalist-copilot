@@ -9,9 +9,11 @@ load_dotenv() # Ajoute le content de .env a la var d'env
 
 
 #constantes dans llm/appel_llm
+# choix métier : une question de 500 caractères au maximum
 MAX_LONGUEUR_QUESTION = 500
 API_URL= "https://openrouter.ai/api/v1/chat/completions"
 API_KEY = os.getenv("OPENROUTER_API_KEY") # Recup depuis la var d'env
+# choix métier : le routeur gratuit d'OpenRouter ; LIMITE : le modèle réellement appelé peut changer
 MODELE_LLM="openrouter/free"
 TIMEOUT_SECONDES=30
 

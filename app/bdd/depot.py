@@ -88,6 +88,7 @@ def recuperer_infos_dataset(dataset_id):
         fichier = session.query(FichierBrut).filter_by(id=version.fichier_brut_id).first()
         source = session.query(Source).filter_by(id=dataset.source_id).first()
 
+        # LIMITE à corriger : si le fichier a été déplacé ou supprimé, l'erreur n'est pas rattrapée
         if calculer_empreinte(fichier.chemin) != fichier.empreinte: # le fichier a-t-il ete touche depuis le depot ?
             logging.error(f"le fichier {fichier.chemin} ne correspond plus a son empreinte du depot")
             return {"code": "indisponible", "message": "service momentanément indisponible"}

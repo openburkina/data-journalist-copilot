@@ -9,11 +9,13 @@ def normaliser(texte):
     # determine ici : le meme texte sur une seule ligne, avec des espaces propres
     texte = unicodedata.normalize("NFKC", texte) # ramene les caracteres speciaux a leur forme simple (ligature ﬁ -> fi, espace insecable -> espace)
     texte = texte.replace("­", "").replace("​", "") # caracteres invisibles qui genent la recherche
+    # LIMITE : "porte-monnaie" coupé en fin de ligne devient "portemonnaie"
     texte = re.sub(r"([A-Za-zÀ-ÿ])-\s*\n\s*([a-zà-ÿ])", r"\1\2", texte) # mot coupe en fin de ligne : "informa-\ntique" -> "informatique"
     texte = re.sub(r"\s+", " ", texte) # retours a la ligne et espaces multiples -> un seul espace
     return texte.strip()
 
 
+# LIMITE à corriger : des paragraphes courts qui ne diffèrent que par les chiffres (ex : des montants) sont pris pour un pied de page et supprimés
 def forme(paragraphe):
     # un paragraphe sans ses chiffres, pour reconnaitre que "Page 3 sur 12" et "Page 4 sur 12" sont le meme pied de page
     return re.sub(r"\d+", "#", paragraphe).lower()

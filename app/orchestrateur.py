@@ -22,6 +22,7 @@ def traitement_question(question,catalogue):
 
     erreur = None
     compteur_erreur_spec=0
+    # choix métier : 3 essais au maximum auprès du LLM, puis on abandonne
     for i in range(3):
 
         try:
@@ -82,6 +83,7 @@ def traitement_question(question,catalogue):
 
         logging.error(f"3 essais sans succès : {dernier_echec}, fautes de spec : {compteur_erreur_spec}")
 
+        # choix métier : au moins 2 specs fausses -> on demande de reformuler la question, sinon c'est le service qui est en cause
         if  compteur_erreur_spec >=2:
             return {"code": "clarification", "message": "reformulez votre question"}
 
