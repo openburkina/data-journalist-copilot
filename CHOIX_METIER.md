@@ -82,6 +82,14 @@ Règle : chaque nouveau choix est commenté à l'endroit du code, puis ajouté i
 | `cast` vers numérique : la case doit contenir seulement un nombre bien écrit, sinon case vide et message | `constructeur.py`, `convertir_type` | « 5 000 FCFA » donne vide : il faut d'abord enlever l'unité avec `convert_unit` (facteur 1) |
 | `cast` vers date : jour avant le mois ; formes `03/04/2026`, `03-04-2026`, `2026-04-03` | `constructeur.py`, `convertir_type` | « 3 avril 2026 » n'est pas lue |
 | On prend le nombre juste avant l'unité ; zéro ou plusieurs : case vide et message pour la trace. Un espace entre groupes de 3 chiffres est lu comme séparateur de milliers (« 1 000 » = 1000, donc « lot 2 100 mois » = 2100 : on lit ce qui est écrit). Un nombre mal écrit (« 1 00 », « 1.000 ») donne une case vide, une fourchette aussi (« 2 à 3 mois », « 2-3 mois ») | `constructeur.py`, `convertir_case` | « lot 1 - 3 mois » est pris pour une fourchette ; « 2 jusqu'à 3 mois » n'est pas reconnu et donne 90 |
+| Une case qui résiste est signalée avec le numéro de l'opération et de la ligne ; « ligne 1 » est la première ligne sous les titres | `constructeur.py`, `appliquer_transformations` | ce n'est pas le numéro de ligne affiché par Excel |
+| `handle_missing` / `fill_merged` : on recopie seulement dans les cellules fusionnées du fichier Excel ; une autre case vide est signalée | `constructeur.py`, `lire_fusions` | Excel seulement, titres sur la ligne 1 ; à faire avant toute opération qui enlèverait des lignes |
+| `split` (séparer une colonne en deux) est ajouté à la liste d'opérations du document d'architecture ; la colonne d'origine est gardée | `modele_transformation.py`, `constructeur.py` | |
+| `split` : des tirets seuls ou « NEANT » donnent deux cases vides, sans signalement | `constructeur.py`, `separer_case` | |
+| `split` : guillemets enlevés ; un retour à la ligne ou une tabulation devient un espace | `constructeur.py`, `separer_case` | le `cast` seul ne fait pas ce nettoyage : « 6 459 / 500 » coupé sur deux lignes y est refusé |
+| `split` : sans les deux valeurs (ex : un seul montant), les deux cases restent vides et sont signalées | `constructeur.py`, `separer_case` | la somme des colonnes minimum et maximum ne compte pas les montants seuls |
+| `split` : « Mini … Max … » est aussi reconnu, quel que soit le séparateur demandé | `constructeur.py`, `separer_case` | écrit pour des montants (mots « min », « max », « HTVA », « TTC ») |
+| `split` : un minimum HTVA avec un maximum TTC donne deux cases vides, signalées | `constructeur.py`, `separer_case` | |
 | Le facteur est écrit dans la demande (1 mois = 30 jours) | `modele_transformation.py` | approximation : un mois ne fait pas toujours 30 jours |
 
 ## L'interface
@@ -95,3 +103,41 @@ Règle : chaque nouveau choix est commenté à l'endroit du code, puis ajouté i
 | « Fichier vérifié » est mémorisé après une réponse | `static/index.html`, `memoriser_empreinte` | le fichier a pu changer depuis |
 | 10 barres affichées, puis « Voir les autres » | `static/index.html` | |
 | Le conseil affiché pour une question refusée parle d'« explication » | `static/index.html`, `ce_qui_manque` | faux : ce refus concerne une question vide ou trop longue |
+
+## La jointure
+
+| Choix | Où | Limite |
+|---|---|---|
+| Toutes les lignes du dataset modifié sont gardées, les non reliées sont signalées | `constructeur.py`, `joindre` | |
+| Les numéros sont comparés sans espaces, sans majuscules et sans le « N° » du début ; les cases ne sont pas modifiées | `constructeur.py`, `nettoyer_cle` | une faute de saisie dans un numéro empêche la liaison |
+| Un numéro présent plusieurs fois en face : la ligne n'est pas reliée | `constructeur.py`, `joindre` | |
+| Une colonne ajoutée dont le nom existe déjà reçoit « (jointure) » | `constructeur.py`, `joindre` | |
+
+## La sauvegarde et le journal
+
+| Choix | Où | Limite |
+|---|---|---|
+| Le résultat devient un nouveau dataset, l'original n'est jamais remplacé | `sauvegarde.py`, `nom_reserve` | |
+| Les résultats sont rangés dans `data/derives/`, non envoyé sur GitHub | `sauvegarde.py`, `.gitignore` | le journal n'existe que dans la base locale |
+| Un fichier absent ou modifié depuis son dépôt n'est jamais transformé | `sauvegarde.py`, `lire_tableau` | |
+| Les mêmes opérations sur les mêmes fichiers ne sont pas enregistrées deux fois | `sauvegarde.py`, `numero_deja_fait` | après une correction d'une règle de lecture dans le code, il faut un autre nom de dataset |
+| Le journal note les opérations, les cases qui ont résisté, la version et l'empreinte de chaque fichier utilisé | table `transformation` | il ne note pas la version du code |
+| La réponse de la route montre au maximum 50 cases qui ont résisté | `main.py`, `MAX_PROBLEMES_AFFICHES` | les autres se lisent dans la base |
+| Le dataset construit entre dans le catalogue comme les autres | `sauvegarde.py` | le LLM voit l'original et le dataset construit, il peut choisir l'un ou l'autre |
+
+## Limites vues en essayant 10 fichiers de la revue (23/12/2026)
+
+Les règles ont d'abord été écrites à partir d'un seul fichier (`SEGUERIM_2895.xlsx`).
+
+| Constat | Exemple | Effet |
+|---|---|---|
+| Fautes de saisie dans les noms des feuilles et des colonnes | « SOMISSIONNNAIRE », « Numéro du maché » | sans effet sur la demande : elle nomme la colonne telle qu'elle est écrite dans le fichier |
+| Le numéro du marché est préfixé « N° » dans une feuille et pas dans l'autre | « N°2024-004/CC/DAAF/SMP » | pris en charge : `join` ignore le « N° » |
+| Le numéro est écrit une fois par groupe sans cellules fusionnées | fichiers 4160, 4066, 4113 | beaucoup de lignes restent sans numéro, signalées |
+| La colonne du numéro est entièrement vide | fichier 4199 | jointure impossible |
+| Minimum et maximum sur des lignes ou cellules séparées | « mini: 19 084 600 » puis « maxi: 30 206 925 » | `split` ne les sépare pas |
+| Deux montants qui sont HTVA et TTC, pas minimum et maximum | « 59 296 000 HTVA / 69 969 280 TTC » | ne pas les traiter comme une paire min/max |
+| Minimum et maximum séparés par une tabulation | « 4 761 500    11 467 000 » | non séparés, signalés |
+| Unité écrite après le montant | « 18 791 500 TTC » | `split` et `cast` refusent la case |
+| Autres façons de dire « pas de valeur » | « − », « / », « RAS », « Non évalué » | signalées |
+| Délai écrit en lettres avec le nombre entre parenthèses | « soixante (60) jours » | seulement 43 délais convertis sur 138 |

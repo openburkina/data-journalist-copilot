@@ -3,7 +3,7 @@ import hashlib
 import os
 import logging
 from app.bdd.connexion import fabrique_session
-from app.bdd.models import Source, Dataset, FichierBrut, VersionDataset
+from app.bdd.models import Source, Dataset, FichierBrut, VersionDataset, Transformation
 from app.contexte import construire_contexte
 
 def calculer_empreinte(chemin):
@@ -27,8 +27,9 @@ def trouver_ou_creer_dataset(session, source, nom_dataset):
         session.flush()
     return dataset
 
-def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=None):
+def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=None, journal=None):
     # vient de l'exterieur : chemin, nom_source, nom_dataset, periode, feuille (seulement pour un Excel)
+    # journal : seulement pour un résultat du Dataset Builder, comment il a été fabriqué (voir la table transformation)
     # determine ici : nom du fichier, empreinte, taille, colonnes, numero de version
 
     resultat = construire_contexte(chemin, feuille) # lit le fichier, renvoie indisponible s'il est introuvable ou vide
@@ -68,6 +69,9 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=N
             colonnes=colonnes,
         )
         session.add(version)
+        if journal is not None:
+            session.flush() # pour avoir version.id
+            session.add(Transformation(version_resultat_id=version.id, **journal)) # **journal : chaque clé du dictionnaire devient un champ
         session.commit() # un seul commit : tout est enregistre, ou rien
 
         return {"code": "succes", "dataset_id": dataset.id, "numero": numero, "fichier_brut_id": fichier.id}

@@ -32,6 +32,30 @@ def valider_metier_transformation(demande, catalogue):
         if operation["operation"] == "convert_unit" and types[colonne] != "texte":
             erreurs.append(f"opération {numero} : convert_unit impossible sur '{colonne}' (type {types[colonne]}), il faut du texte. Si un cast la précède, mets convert_unit avant")
 
+        # join a besoin d'un deuxième dataset et d'une colonne commune dans celui-ci
+        if operation["operation"] == "join":
+            autre = chercher_dataset(catalogue, operation["other_dataset_id"])
+            if autre is None:
+                erreurs.append(f"opération {numero} : le dataset {operation['other_dataset_id']} n'existe pas dans le catalogue")
+            elif operation["other_column"] not in autre["colonnes"]:
+                erreurs.append(f"opération {numero} : la colonne '{operation['other_column']}' n'existe pas dans l'autre dataset. Colonnes : {list(autre['colonnes'])}")
+            else: # les colonnes ajoutées existent pour les opérations suivantes (mêmes noms que dans constructeur.py)
+                for nom, type_pandas in autre["colonnes"].items():
+                    if nom != operation["other_column"]:
+                        nouveau_nom = nom if nom not in types else f"{nom} (jointure)"
+                        types[nouveau_nom] = type_de_colonne(type_pandas)
+
+        # split coupe un texte en deux, il lui faut du texte et deux noms de colonnes libres
+        if operation["operation"] == "split":
+            premier, second = operation["into"]
+            if types[colonne] != "texte":
+                erreurs.append(f"opération {numero} : split impossible sur '{colonne}' (type {types[colonne]}), il faut du texte")
+            elif premier == second or premier in types or second in types:
+                erreurs.append(f"opération {numero} : les deux nouvelles colonnes doivent avoir des noms différents et pas encore utilisés")
+            else: # les deux nouvelles colonnes existent pour les opérations suivantes, ex : un cast
+                types[premier] = "texte"
+                types[second] = "texte"
+
         # après un cast la colonne change de type, donc on met la note à jour pour les opérations suivantes
         # ex : "texte" ----> "numerique". Les données, elles, ne changent pas
         if operation["operation"] == "cast":

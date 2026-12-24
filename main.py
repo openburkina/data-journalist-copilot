@@ -11,6 +11,7 @@ from app.bdd.depot import lister_datasets, recuperer_catalogue, recuperer_infos_
 from app.bdd.depot_documents import lister_documents, recuperer_chunks
 from app.orchestrateur import traitement_question
 from app.reponse import construire_reponse
+from app.sauvegarde import construire_dataset
 from app.config import CODES_METIER_ET_HTTP
 
 app = FastAPI()
@@ -28,6 +29,29 @@ class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout s
 @app.get("/datasets") # une requete GET sur /datasets appelle cette fonction
 def liste_datasets():
     return lister_datasets()
+
+# choix métier : la réponse montre au maximum 50 cases qui ont résisté, la liste complète est dans le journal
+MAX_PROBLEMES_AFFICHES = 50
+
+class Construction(BaseModel): # ce que le client envoie pour fabriquer un dataset
+    nom: str # le nom du nouveau dataset
+    demande: dict # la Transformation Spec telle quelle : elle est contrôlée ensuite, sans conversion de type
+
+@app.post("/datasets/construire") # POST : la requête crée quelque chose
+def construire(construction: Construction):
+    # vient de l'extérieur : construction (le nom et la Transformation Spec)
+    # détermine ici : la réponse envoyée au client, avec le bon code HTTP
+
+    try:
+        resultat = construire_dataset(construction.demande, construction.nom)
+    except Exception: # une erreur imprévue pendant la transformation : on la note, le client ne voit pas les détails
+        logging.exception("erreur pendant la construction du dataset")
+        resultat = {"code": "indisponible", "message": "service momentanément indisponible"}
+
+    if resultat["code"] == "succes":
+        resultat["nombre_problemes"] = len(resultat["problemes"])
+        resultat["problemes"] = resultat["problemes"][:MAX_PROBLEMES_AFFICHES] # [:50] : les 50 premiers
+    return JSONResponse(status_code=CODES_METIER_ET_HTTP[resultat["code"]], content=resultat)
 
 @app.get("/documents") # les PDF deposes dans le depot
 def liste_documents():

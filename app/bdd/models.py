@@ -46,6 +46,17 @@ class VersionDataset(Base):
     #numero : quand un nouveau fichier arrive pour le même dataset, on crée la version 2, sans toucher à la version 1. On garde l'historique.
     #colonnes (type JSON) : une colonne qui stocke un petit dictionnaire, ici le nom et le type de chaque colonne du fichier. Le Traducteur en aura besoin pour savoir quelles colonnes existent avant de proposer une analyse.
 
+class Transformation(Base): # le journal : comment une version a été fabriquée par le Dataset Builder
+    __tablename__ = "transformation"
+    id = Column(Integer, primary_key=True)
+    version_resultat_id = Column(Integer, ForeignKey("version_dataset.id"), nullable=False) # la version créée
+    version_source_id = Column(Integer, ForeignKey("version_dataset.id"), nullable=False) # la version transformée
+    entrees = Column(JSON, nullable=False) # chaque fichier utilisé : dataset, version, empreinte
+    operations = Column(JSON, nullable=False) # la Transformation Spec, dans l'ordre : de quoi refaire le même résultat
+    problemes = Column(JSON, nullable=False) # les cases qui ont résisté : opération, ligne, message
+    cree_le = Column(DateTime, server_default=func.now())
+# une table à part, et pas une colonne ajoutée à version_dataset : create_all crée les tables qui manquent mais ne modifie pas celles qui existent
+
 class Document(Base):
     __tablename__ = "document"
     id = Column(Integer, primary_key=True)
