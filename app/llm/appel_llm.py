@@ -1,8 +1,9 @@
 #sert a appeler le llm
 import json
 import requests
+import logging
 from app.llm.prompt_llm  import PROMPT_SYSTEM
-from app.config import API_KEY,API_URL,TIMEOUT_SECONDES,MODELE_LLM
+from app.config import API_KEY,API_URL,TIMEOUT_SECONDES,MODELE_LLM, MAX_TOKENS_SPEC
 
 
 def appel_llm(question,catalogue,erreur=None):
@@ -12,16 +13,22 @@ def appel_llm(question,catalogue,erreur=None):
         texte_user+=f"\n\nTa réponse précédente a été rejetée : {erreur}"
 
 
+    return envoyer_au_llm(PROMPT_SYSTEM, texte_user, MAX_TOKENS_SPEC)  # choix métier : réponse du LLM limitée à 500 tokens (morceaux de mots), une spec est courte
+
+
+def envoyer_au_llm(prompt_systeme, texte_user, max_tokens):
+    # vient de l'exterieur : les consignes, le texte a traiter et la longueur maximale de la reponse
+    # determine ici : le texte repondu par le LLM
+
     # Ce bloc sert a former le corps de la requete post et varie en fonction du llm
     en_tete={
         "Authorization": f"Bearer {API_KEY}",
     }
     corps = {
         "model": MODELE_LLM,
-        # choix métier : réponse du LLM limitée à 500 tokens (morceaux de mots), une spec est courte
-        "max_tokens": 500,
+        "max_tokens": max_tokens,
         "messages": [
-            {"role": "system", "content": PROMPT_SYSTEM},
+            {"role": "system", "content": prompt_systeme},
             {"role": "user", "content": texte_user},
         ],
     }
@@ -38,7 +45,7 @@ def appel_llm(question,catalogue,erreur=None):
     r_dict = r.json()  # convertit l'envellope en dict , l'envellope est toujours au bon format , pour l'instant sinon le serveur peut aussi se tromper
                         #leve un json.JSONDecodeError si la reponse http n'est pas en json
 
-
+    logging.info(f"modele : {r_dict.get('model')}, fin : {r_dict['choices'][0].get('finish_reason')}")
     # Varie en fonction du llm
     spec_json=r_dict["choices"][0]["message"]["content"] #recup la spec en json qui se trouve dans la 1re valeur du champ content , dans le champ text
 

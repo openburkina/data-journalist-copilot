@@ -1,6 +1,29 @@
 # vérifie que la Transformation Spec a du sens pour le dataset choisi, avant de toucher à une seule cellule
-from app.modele_spec import type_de_colonne
-from app.validation.controle_spec import chercher_dataset
+from app.config import COLONNES_ORIGINE
+from app.modele_spec import OPERATEURS_PAR_TYPE, type_de_colonne
+from app.modele_transformation import colonne_signalee
+from app.validation.controle_spec import chercher_dataset, verifier_valeur
+
+
+def colonnes_nommees(operation):
+    # vient de l'extérieur : une opération
+    # détermine ici : les colonnes dont elle a besoin (select et dedupe en nomment plusieurs, les autres une seule)
+    if operation["operation"] in ("select", "dedupe"):
+        return operation["columns"]
+    return [operation["column"]]
+
+
+def verifier_filtre(operation, type_colonne):
+    # vient de l'extérieur : un filtre et le type de sa colonne
+    # détermine ici : un message d'erreur, ou None si la condition a du sens
+    operateur, valeur = operation["operator"], operation["value"]
+    if operateur == "not_empty":
+        return None if valeur is None else "avec 'not_empty' il n'y a pas de value"
+    if valeur is None:
+        return f"l'opérateur '{operateur}' demande une value"
+    if operateur not in OPERATEURS_PAR_TYPE[type_colonne]:
+        return f"l'opérateur '{operateur}' ne s'applique pas à une colonne de type {type_colonne}. Si un cast la précède, mets filter après"
+    return verifier_valeur(valeur, type_colonne) # la même vérification que pour les filtres d'une question
 
 
 def valider_metier_transformation(demande, catalogue):
@@ -21,16 +44,67 @@ def valider_metier_transformation(demande, catalogue):
     types = {nom: type_de_colonne(type_pandas) for nom, type_pandas in dataset["colonnes"].items()}
     erreurs = []
 
+    lignes_retirees = False # passe à True après un filter ou un dedupe
+
     # enumerate (Python) : donne le numéro en même temps que l'élément ; start=1 pour compter à partir de 1
     for numero, operation in enumerate(demande["transformations"], start=1):
-        colonne = operation["column"]
-        if colonne not in types: # colonne inconnue : pas de type, on ne peut rien vérifier d'autre
-            erreurs.append(f"opération {numero} : la colonne '{colonne}' n'existe pas. Colonnes : {list(types)}")
+        genre = operation["operation"]
+        nommees = colonnes_nommees(operation)
+        inconnues = [c for c in nommees if c not in types]
+        if inconnues: # colonne inconnue : pas de type, on ne peut rien vérifier d'autre
+            erreurs.append(f"opération {numero} : la colonne '{inconnues[0]}' n'existe pas. Colonnes : {list(types)}")
             continue # continue (Python) : on passe directement à l'opération suivante
+        if len(nommees) != len(set(nommees)):
+            erreurs.append(f"opération {numero} : la même colonne est écrite deux fois")
+            continue
+        if genre == "select": # après un select, les autres colonnes n'existent plus (sauf celles d'origine, toujours gardées)
+            types = {nom: types[nom] for nom in nommees + [c for c in COLONNES_ORIGINE if c in types]}
+            continue
+        if genre == "dedupe":
+            lignes_retirees = True
+            continue
+        colonne = nommees[0]
+
+        if genre == "filter":
+            erreur = verifier_filtre(operation, types[colonne])
+            if erreur:
+                erreurs.append(f"opération {numero} : {erreur}")
+            lignes_retirees = True
+
+        if genre in ("rename", "map_codes") and colonne in COLONNES_ORIGINE:
+            erreurs.append(f"opération {numero} : '{colonne}' dit d'où vient chaque ligne, on ne la modifie pas")
+            continue
+
+        if genre == "rename":
+            nouveau = operation["new_name"]
+            if nouveau in types or nouveau in COLONNES_ORIGINE:
+                erreurs.append(f"opération {numero} : une colonne s'appelle déjà '{nouveau}'")
+            else: # même ordre, un seul titre change
+                types = {nouveau if nom == colonne else nom: type_ for nom, type_ in types.items()}
+            continue
+
+        if genre == "map_codes":
+            types[colonne] = "texte"
+
+        if genre == "flag_outliers":
+            if types[colonne] != "numerique":
+                erreurs.append(f"opération {numero} : flag_outliers demande une colonne numérique, '{colonne}' est de type {types[colonne]}. Si un cast la précède, mets flag_outliers après")
+            elif colonne_signalee(colonne) in types:
+                erreurs.append(f"opération {numero} : '{colonne}' est déjà signalée")
+            else:
+                types[colonne_signalee(colonne)] = "texte"
+
+        # les cellules fusionnées se repèrent par leur numéro de ligne dans le fichier : aucune ligne ne doit manquer
+        if genre == "handle_missing" and lignes_retirees:
+            erreurs.append(f"opération {numero} : handle_missing doit venir avant filter et dedupe")
 
         # convert_unit cherche un mot (ex : "mois") dans les cellules, donc il lui faut du texte
         if operation["operation"] == "convert_unit" and types[colonne] != "texte":
             erreurs.append(f"opération {numero} : convert_unit impossible sur '{colonne}' (type {types[colonne]}), il faut du texte. Si un cast la précède, mets convert_unit avant")
+
+        # on n'harmonise que des noms, donc du texte
+        if operation["operation"] == "harmonize_entities" and types[colonne] != "texte":
+            erreurs.append(f"opération {numero} : harmonisation impossible sur '{colonne}' (type {types[colonne]}), il faut du texte")
 
         # join a besoin d'un deuxième dataset et d'une colonne commune dans celui-ci
         if operation["operation"] == "join":
@@ -57,7 +131,7 @@ def valider_metier_transformation(demande, catalogue):
                 types[second] = "texte"
 
         # après un cast la colonne change de type, donc on met la note à jour pour les opérations suivantes
-        # ex : "texte" ----> "numerique". Les données, elles, ne changent pas
+        # ex : "texte" ---> "numerique". Les données, elles, ne changent pas
         if operation["operation"] == "cast":
             types[colonne] = operation["to"]
 
@@ -74,6 +148,8 @@ if __name__ == "__main__": # les essais, lancés seulement quand on exécute ce 
         "bon ordre": [convertir, caster],
         "mauvais ordre": [caster, convertir],
         "colonne inconnue": [{**caster, "column": "Delai"}], # {**caster, ...} (Python) : une copie de caster, avec une autre colonne
+        "filtre avant le cast": [{"operation": "filter", "column": "Delai d'exécution (jours)", "operator": ">", "value": 30}],
+        "ancien titre après un renommage": [{"operation": "rename", "column": "Delai d'exécution (jours)", "new_name": "Délai"}, caster],
     }
     for nom, operations in essais.items():
         try:

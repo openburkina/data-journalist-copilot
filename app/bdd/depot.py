@@ -1,10 +1,12 @@
 #sert a enregistrer un fichier dans le depot
+import functools
 import hashlib
 import os
 import logging
 from app.bdd.connexion import fabrique_session
-from app.bdd.models import Source, Dataset, FichierBrut, VersionDataset, Transformation
+from app.bdd.models import Base, Source, Dataset, FichierBrut, VersionDataset, Transformation, TransformationLot, FicheDataset, StatutDataset
 from app.contexte import construire_contexte
+from app.bdd.fichiers import chemin_lisible, garder_le_contenu
 
 def calculer_empreinte(chemin):
     with open(chemin, "rb") as fichier: # rb = on lit les octets du fichier, tels quels
@@ -27,9 +29,10 @@ def trouver_ou_creer_dataset(session, source, nom_dataset):
         session.flush()
     return dataset
 
-def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=None, journal=None):
+def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=None, journal=None, journal_lot=None):
     # vient de l'exterieur : chemin, nom_source, nom_dataset, periode, feuille (seulement pour un Excel)
     # journal : seulement pour un résultat du Dataset Builder, comment il a été fabriqué (voir la table transformation)
+    # journal_lot : la même chose pour un dataset fabriqué à partir d'un dépôt de plusieurs fichiers
     # determine ici : nom du fichier, empreinte, taille, colonnes, numero de version
 
     resultat = construire_contexte(chemin, feuille) # lit le fichier, renvoie indisponible s'il est introuvable ou vide
@@ -38,8 +41,11 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=N
     colonnes = resultat["contexte"]["colonnes"]
 
     empreinte = calculer_empreinte(chemin)
+    garder_le_contenu(chemin, empreinte) # seulement en ligne (GARDER_FICHIERS_EN_BASE)
 
     with fabrique_session() as session:
+        if journal_lot is not None: # la table du journal des lots est créée la première fois, sans toucher aux autres
+            Base.metadata.create_all(session.get_bind(), tables=[TransformationLot.__table__])
         source = trouver_ou_creer_source(session, nom_source)
         dataset = trouver_ou_creer_dataset(session, source, nom_dataset)
 
@@ -72,9 +78,73 @@ def enregistrer_fichier(chemin, nom_source, nom_dataset, periode=None, feuille=N
         if journal is not None:
             session.flush() # pour avoir version.id
             session.add(Transformation(version_resultat_id=version.id, **journal)) # **journal : chaque clé du dictionnaire devient un champ
+        if journal_lot is not None:
+            session.flush()
+            session.add(TransformationLot(version_resultat_id=version.id, **journal_lot))
         session.commit() # un seul commit : tout est enregistre, ou rien
 
         return {"code": "succes", "dataset_id": dataset.id, "numero": numero, "fichier_brut_id": fichier.id}
+
+def fiche_en_dictionnaire(fiche, statut=None):
+    # vient de l'exterieur : une ligne de la table fiche_dataset et une de statut_dataset, ou None
+    # determine ici : la meme en dictionnaire ; sans fiche, tout est vide et rien n'est retire
+    return {
+        "lien_origine": (fiche.lien_origine or "") if fiche else "",
+        "licence": (fiche.licence or "") if fiche else "",
+        "confidentiel": bool(fiche.confidentiel) if fiche else False,
+        "retire": bool(fiche.retire) if fiche else False,
+        "valide": bool(statut.valide) if statut else False,
+        "perime": bool(statut.perime) if statut else False,
+    }
+
+def fiabilite(fiche, colonnes):
+    # vient de l'exterieur : la fiche d'un dataset et les colonnes de sa version
+    # determine ici : la phrase affichee a cote du dataset. Des regles, jamais le LLM
+    etat = "relu par l'équipe" if fiche["valide"] else "non validé par l'équipe"
+    if "Page du PDF" in (colonnes or {}): # colonne ajoutee seulement par la lecture d'un PDF (gabarit_quotidien.py)
+        etat = "contient des lignes lues dans un PDF, " + etat
+    return ("périmé, " if fiche["perime"] else "") + etat
+
+def lire_fiches():
+    # determine ici : {dataset_id: sa fiche} pour les datasets qui en ont une
+    with fabrique_session() as session:
+        Base.metadata.create_all(session.get_bind(), tables=[FicheDataset.__table__, StatutDataset.__table__]) # creees la premiere fois
+        fiches = {fiche.dataset_id: fiche for fiche in session.query(FicheDataset).all()}
+        statuts = {statut.dataset_id: statut for statut in session.query(StatutDataset).all()}
+        return {i: fiche_en_dictionnaire(fiches.get(i), statuts.get(i)) for i in {**fiches, **statuts}}
+
+def lire_fiche(dataset_id):
+    # vient de l'exterieur : dataset_id
+    # determine ici : la fiche complete (avec la description, qui est rangee dans la table dataset)
+    fiches = lire_fiches()
+    with fabrique_session() as session:
+        dataset = session.query(Dataset).filter_by(id=dataset_id).first()
+        if dataset is None:
+            return {"code": "clarification", "message": "ce dataset n'existe pas"}
+        return {"code": "succes", "description": dataset.description or "", **fiches.get(dataset_id, fiche_en_dictionnaire(None))}
+
+def enregistrer_fiche(dataset_id, description, lien_origine, licence, confidentiel, retire, valide=False, perime=False):
+    # vient de l'exterieur : ce que le responsable a ecrit dans la fiche
+    # determine ici : rien, on verifie et on range
+    lien_origine = lien_origine.strip()
+    # choix metier : un lien commence par http:// ou https://, sinon il pourrait faire executer du code dans la page
+    if lien_origine and not lien_origine.lower().startswith(("http://", "https://")):
+        return {"code": "clarification", "message": "le lien doit commencer par http:// ou https://"}
+    with fabrique_session() as session:
+        Base.metadata.create_all(session.get_bind(), tables=[FicheDataset.__table__, StatutDataset.__table__])
+        dataset = session.query(Dataset).filter_by(id=dataset_id).first()
+        if dataset is None:
+            return {"code": "clarification", "message": "ce dataset n'existe pas"}
+        dataset.description = description.strip()[:1000] or None
+        session.merge(FicheDataset(dataset_id=dataset_id, lien_origine=lien_origine[:500], licence=licence.strip()[:200],
+                                   confidentiel=confidentiel, retire=retire)) # merge : ajoute, ou remplace
+        session.merge(StatutDataset(dataset_id=dataset_id, valide=valide, perime=perime))
+        session.commit()
+    return {"code": "succes"}
+
+@functools.lru_cache(maxsize=16) # garde les derniers resultats : un fichier inchange (meme empreinte) n'est pas relu a chaque question
+def lire_contexte(chemin, feuille, empreinte):
+    return construire_contexte(chemin, feuille) # ta fonction
 
 def recuperer_infos_dataset(dataset_id):
     # vient de l'exterieur : dataset_id (le dataset choisi par le journaliste)
@@ -92,12 +162,13 @@ def recuperer_infos_dataset(dataset_id):
         fichier = session.query(FichierBrut).filter_by(id=version.fichier_brut_id).first()
         source = session.query(Source).filter_by(id=dataset.source_id).first()
 
-        # LIMITE à corriger : si le fichier a été déplacé ou supprimé, l'erreur n'est pas rattrapée
-        if calculer_empreinte(fichier.chemin) != fichier.empreinte: # le fichier a-t-il ete touche depuis le depot ?
-            logging.error(f"le fichier {fichier.chemin} ne correspond plus a son empreinte du depot")
+        chemin = chemin_lisible(fichier.chemin, fichier.empreinte)
+        # le fichier a-t-il disparu, ou ete touche depuis le depot ?
+        if not os.path.isfile(chemin) or calculer_empreinte(chemin) != fichier.empreinte:
+            logging.error(f"le fichier {fichier.chemin} est absent ou ne correspond plus a son empreinte du depot")
             return {"code": "indisponible", "message": "service momentanément indisponible"}
 
-        resultat = construire_contexte(fichier.chemin, version.feuille) # ta fonction, avec la feuille de cette version
+        resultat = dict(lire_contexte(chemin, version.feuille, fichier.empreinte)) # dict : une copie, on va y ajouter la provenance
         if resultat["code"] != "succes":
             return resultat
 
@@ -109,14 +180,20 @@ def recuperer_infos_dataset(dataset_id):
             "fichier": fichier.nom_fichier,
             "feuille": version.feuille,
             "empreinte": fichier.empreinte,
+            "depose_le": fichier.depose_le.date().isoformat() if fichier.depose_le else None, # la date du depot du fichier
         }
+        fiche = lire_fiches().get(dataset.id, fiche_en_dictionnaire(None))
+        resultat["provenance"].update({"lien_origine": fiche["lien_origine"] or None, "licence": fiche["licence"] or None,
+                                         "fiabilite": fiabilite(fiche, version.colonnes)})
         return resultat
 
 def lister_datasets():
     # rien ne vient de l'exterieur : on liste ce qu'il y a dans le depot
     liste = []
+    fiches = lire_fiches()
     with fabrique_session() as session:
         for dataset in session.query(Dataset).all():
+            fiche = fiches.get(dataset.id, fiche_en_dictionnaire(None))
             source = session.query(Source).filter_by(id=dataset.source_id).first()
             version = session.query(VersionDataset).filter_by(dataset_id=dataset.id).order_by(VersionDataset.numero.desc()).first()
             liste.append({
@@ -126,6 +203,9 @@ def lister_datasets():
                 "derniere_version": version.numero if version else None,
                 "periode": version.periode if version else None,
                 "feuille": version.feuille if version else None,
+                "description": dataset.description or "",
+                "fiabilite": fiabilite(fiche, version.colonnes if version else None),
+                **fiche, # ** : lien_origine, licence, confidentiel, retire, valide, perime
             })
     return liste
 

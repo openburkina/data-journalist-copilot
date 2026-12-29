@@ -21,15 +21,25 @@ def construire_reponse(resultat_orchestrateur):
         spec = resultat_orchestrateur["spec"]
         nom_dataset = resultat_orchestrateur["provenance"]["dataset"] # le dataset que le LLM a choisi (ou que le journaliste a impose)
 
-        if spec["metric"] is None: # c'est un count sans colonne : on compte les lignes
-            phrase = "J'ai compris : le nombre de lignes"
+        if spec["intent"] == "describe":
+            sujet = "un aperçu du contenu"
+        elif spec["intent"] == "outlier_detection":
+            sujet = f"les valeurs inhabituelles de {spec['metric']}"
+        elif spec["intent"] == "distribution":
+            sujet = "la répartition " + ("du nombre de lignes" if spec["metric"] is None else f"de {AGREGATIONS_EN_MOTS[spec['aggregation']]} de {spec['metric']}")
+        elif spec["metric"] is None: # c'est un count sans colonne : on compte les lignes
+            sujet = "le nombre de lignes"
         else:
-            phrase = f"J'ai compris : {AGREGATIONS_EN_MOTS[spec['aggregation']]} de {spec['metric']}"
-        phrase += f" dans « {nom_dataset} »"
+            sujet = f"{AGREGATIONS_EN_MOTS[spec['aggregation']]} de {spec['metric']}"
+        comparaison = spec.get("compare")
+        if comparaison: # deux périodes face à face
+            mesure = "en pourcentage" if comparaison["measure"] == "percentage" else "en écart"
+            sujet = f"l'évolution ({mesure}) entre {comparaison['start']} et {comparaison['end']}, d'après « {comparaison['date_column']} », pour {sujet}"
+        phrase = f"J'ai compris : {sujet} dans « {nom_dataset} »"
 
         if spec["group_by"]: # une liste vide est consideree comme fausse
             phrase += f", regroupé par {', '.join(spec['group_by'])}"
-        if spec["period"] is not None:
+        if spec["period"] is not None and not comparaison:
             phrase += f" ({PERIODES_EN_MOTS[spec['period']]})"
         if spec["filters"]:
             conditions = [] # une condition par filtre, reliees par "et"
@@ -39,7 +49,9 @@ def construire_reponse(resultat_orchestrateur):
                     valeur = f"« {valeur} »"
                 conditions.append(f"{filtre['column']} {OPERATEURS_EN_MOTS[filtre['operator']]} {valeur}")
             phrase += ", en gardant les lignes où " + " et ".join(conditions)
-        if spec["order"] == "desc":
+        if comparaison and spec["order"] is not None:
+            phrase += ", la plus forte hausse d'abord" if spec["order"] == "desc" else ", la plus forte baisse d'abord"
+        elif spec["order"] == "desc":
             phrase += ", du plus grand au plus petit"
         elif spec["order"] == "asc":
             phrase += ", du plus petit au plus grand"

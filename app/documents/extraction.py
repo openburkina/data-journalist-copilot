@@ -2,6 +2,8 @@
 import logging
 import pymupdf # la bibliotheque qui sait lire un PDF (PyMuPDF)
 
+from app.documents.polices import assembler, lire_lettres, reparer
+
 
 def extraire_pages(chemin):
     # vient de l'exterieur : chemin du PDF
@@ -12,8 +14,16 @@ def extraire_pages(chemin):
                 logging.error(f"le PDF {chemin} est protege par un mot de passe")
                 return {"code": "clarification", "message": "ce PDF est protégé par un mot de passe"}
 
+            corrections, abimees = reparer(pdf) # les polices mal encodees : "!"#$%" redevient du vrai texte
+            if abimees:
+                logging.info(f"{chemin} : {len(abimees)} polices mal encodees, texte retrouve")
+
             pages = []
-            for numero, page in enumerate(pdf, start=1): # numero = 1 pour la 1re page, comme dans un lecteur PDF
+            for numero, (page, correction) in enumerate(zip(pdf, corrections), start=1): # numero = 1 pour la 1re page, comme dans un lecteur PDF
+                if correction: # seulement les pages abimees : on reconstruit leurs paragraphes lettre par lettre
+                    paragraphes = [assembler(bloc) for bloc in lire_lettres(page, correction)]
+                    pages.append({"page": numero, "paragraphes": paragraphes})
+                    continue
                 paragraphes = []
                 for bloc in page.get_text("blocks"): # un bloc = un morceau de texte d'un seul tenant (paragraphe, titre...)
                     # un bloc est un tuple : (x0, y0, x1, y1, texte, numero_du_bloc, type). Type 0 = texte, 1 = image
@@ -22,6 +32,9 @@ def extraire_pages(chemin):
                 pages.append({"page": numero, "paragraphes": paragraphes}) # une page scannee (que des images) a une liste vide
 
             titre_pdf = (pdf.metadata or {}).get("title") or "" # le titre n'est pas toujours rempli dans un PDF
+            # choix metier : un titre comme "Resultats.qxd" est le fichier de travail du graphiste, pas un titre
+            if titre_pdf.lower().endswith((".qxd", ".indd", ".doc", ".docx", ".pdf", ".xls", ".xlsx", ".pptx")):
+                titre_pdf = ""
 
     except pymupdf.FileNotFoundError as e:
         logging.error(f"PDF introuvable dans {chemin} , erreur:{e}")

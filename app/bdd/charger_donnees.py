@@ -13,5 +13,5 @@ DATASETS = {
 
 if __name__ == "__main__":
     for nom_dataset, feuille in DATASETS.items():
-        resultat = enregistrer_fichier(FICHIER, SOURCE, nom_dataset, periode="2020", feuille=feuille)
+        resultat = enregistrer_fichier(FICHIER, SOURCE, nom_dataset, periode=None, feuille=feuille)
         print(nom_dataset, "->", resultat)

@@ -1,6 +1,7 @@
 # verifier la reponse du llm
 import json
 import datetime
+import re
 from pydantic import ValidationError
 
 from app.modele_spec import AnalysisSpec, OPERATEURS_PAR_TYPE, TYPES_PAR_AGGREGATION, type_de_colonne
@@ -91,6 +92,46 @@ def verifier_valeur(valeur, type_colonne): # la valeur d'un filtre a-t-elle le b
 
 
 
+# comment une periode s'ecrit, la meme ecriture que celle du calculateur (ecrire_periode) ; fullmatch : tout le texte doit correspondre
+ECRITURE_DES_PERIODES = {"annee": (r"\d{4}", "2024"), "trimestre": (r"\d{4} T[1-4]", "2024 T1"), "mois": (r"\d{4}-(0[1-9]|1[0-2])", "2024-03")}
+
+
+def verifier_comparaison(spec, colonnes):
+    # vient de l'exterieur : la spec (intent compare) et les colonnes du dataset
+    # determine ici : la liste des erreurs
+    comparaison, periode = spec["compare"], spec["period"]
+    if comparaison is None:
+        return ["compare demande le champ compare : {\"date_column\": ..., \"start\": ..., \"end\": ..., \"measure\": ...}"]
+    erreurs = []
+    colonne = comparaison["date_column"]
+    if colonne not in colonnes:
+        erreurs.append(f"compare.date_column '{colonne}' n'existe pas dans le dataset {spec['dataset_id']}")
+    elif type_de_colonne(colonnes[colonne]) != "date":
+        erreurs.append(f"compare demande une colonne de date dans date_column, mais '{colonne}' est de type {colonnes[colonne]}")
+    if colonne in spec["group_by"]:
+        erreurs.append("la colonne de date ne doit pas etre dans group_by : les periodes sont dans compare")
+
+    if periode is None:
+        erreurs.append("compare demande period : 'annee', 'trimestre' ou 'mois'")
+    else:
+        forme, exemple = ECRITURE_DES_PERIODES[periode]
+        mal_ecrites = [nom for nom in ("start", "end") if not re.fullmatch(forme, comparaison[nom])]
+        for nom in mal_ecrites:
+            erreurs.append(f"compare.{nom} '{comparaison[nom]}' : avec period '{periode}', ecris par exemple \"{exemple}\"")
+        # choix metier : start est toujours la periode la plus ancienne, sinon une hausse s'afficherait comme une baisse
+        if not mal_ecrites and comparaison["start"] >= comparaison["end"]:
+            erreurs.append("compare.start doit etre une periode plus ancienne que compare.end")
+
+    metric = spec["metric"]
+    if spec["aggregation"] != "count" and metric in colonnes and type_de_colonne(colonnes[metric]) != "numerique":
+        erreurs.append(f"compare calcule un ecart : '{metric}' doit etre une colonne numerique")
+    if spec["group_by"] and spec["order"] is None:
+        erreurs.append("compare par groupe demande order : 'desc' (la plus forte hausse d'abord) ou 'asc' (la plus forte baisse d'abord)")
+    if not spec["group_by"] and (spec["order"] is not None or spec["limit"] is not None):
+        erreurs.append("compare sans group_by donne un seul resultat : order et limit doivent etre null")
+    return erreurs
+
+
 def valider_metier_spec(spec, catalogue): # filtre 2 : le sens. La spec est bien ecrite (filtre 1), mais a-t-elle du sens pour ce dataset ?
     # vient de l'exterieur : spec (le dict complet rendu par valider_schema_spec) et catalogue (la liste des datasets possibles)
     # determine ici : si le dataset existe, si les colonnes existent, si chaque operation est permise sur le type de sa colonne
@@ -146,8 +187,36 @@ def valider_metier_spec(spec, catalogue): # filtre 2 : le sens. La spec est bien
         if spec["limit"] is not None:
             erreurs.append("trend ne prend pas de limit : limit doit etre null")
 
-    if intent != "trend" and spec["period"] is not None:
-        erreurs.append("period sert seulement avec trend : period doit etre null")
+    if intent == "describe":
+        if aggregation != "count" or metric is not None or spec["group_by"] or spec["order"] is not None or spec["limit"] is not None:
+            erreurs.append("describe decrit tout le dataset : aggregation 'count', metric null, group_by [], order null, limit null")
+
+    if intent == "distribution":
+        if not spec["group_by"]:
+            erreurs.append("distribution demande au moins une colonne dans group_by")
+        if aggregation not in ("count", "sum"): # des moyennes ou des maximums ne s'additionnent pas en un total
+            erreurs.append("distribution calcule des parts d'un total : aggregation 'count' ou 'sum'")
+        for colonne in spec["group_by"]:
+            if colonne in colonnes and type_de_colonne(colonnes[colonne]) == "date":
+                erreurs.append(f"'{colonne}' est une date : pour une repartition dans le temps, utilise trend")
+
+    if intent == "outlier_detection":
+        if aggregation != "count":
+            erreurs.append("outlier_detection ne calcule pas de total : aggregation 'count'")
+        if metric is None or (metric in colonnes and type_de_colonne(colonnes[metric]) != "numerique"):
+            erreurs.append("outlier_detection demande une colonne numerique dans metric")
+        if spec["group_by"]:
+            erreurs.append("outlier_detection regarde les lignes une par une : group_by doit etre []")
+
+    if intent == "compare":
+        erreurs += verifier_comparaison(spec, colonnes)
+        if spec["compare"] is not None and spec["compare"]["date_column"] not in colonnes:
+            colonne_inconnue = True
+    elif spec["compare"] is not None:
+        erreurs.append("compare sert seulement avec intent compare : compare doit etre null")
+
+    if intent not in ("trend", "compare") and spec["period"] is not None:
+        erreurs.append("period sert seulement avec trend ou compare : period doit etre null")
 
     # 4. les filtres : la colonne existe, l'operateur est permis pour son type, la valeur a le bon type
     for i, filtre in enumerate(spec["filters"]): # enumerate donne le numero du filtre (0, 1, 2...) en plus du filtre
@@ -196,7 +265,13 @@ if __name__ == "__main__":
         # ---- rejetes par le filtre 1 (la forme)
         ("schema : champ en trop",      '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "couleur": "bleu"}'),
         ("schema : intent manquant",    '{"dataset_id": 1, "aggregation": "count"}'),
-        ("schema : intent inconnu",     '{"intent": "describe", "dataset_id": 1, "aggregation": "count"}'),
+        ("OK : apercu du contenu",      '{"intent": "describe", "dataset_id": 1, "aggregation": "count"}'),
+        ("OK : repartition",            '{"intent": "distribution", "dataset_id": 1, "aggregation": "sum", "metric": "montant", "group_by": ["region"]}'),
+        ("OK : valeurs inhabituelles",  '{"intent": "outlier_detection", "dataset_id": 1, "aggregation": "count", "metric": "montant"}'),
+        ("schema : intent inconnu",     '{"intent": "predire", "dataset_id": 1, "aggregation": "count"}'),
+        ("metier : repartition de moyennes", '{"intent": "distribution", "dataset_id": 1, "aggregation": "mean", "metric": "montant", "group_by": ["region"]}'),
+        ("metier : repartition par date", '{"intent": "distribution", "dataset_id": 1, "aggregation": "count", "group_by": ["date_vente"]}'),
+        ("metier : inhabituel sur du texte", '{"intent": "outlier_detection", "dataset_id": 1, "aggregation": "count", "metric": "region"}'),
         ("schema : limit en texte",     '{"intent": "rank", "dataset_id": 1, "aggregation": "count", "group_by": ["region"], "order": "desc", "limit": "5"}'),
         ("schema : limit = 0",          '{"intent": "rank", "dataset_id": 1, "aggregation": "count", "group_by": ["region"], "order": "desc", "limit": 0}'),
         ("schema : group_by en texte",  '{"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "group_by": "region"}'),

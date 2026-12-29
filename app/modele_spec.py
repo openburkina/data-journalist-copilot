@@ -6,7 +6,10 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 #   aggregate : un chiffre, ou un chiffre par groupe (nombre, somme, moyenne, min, max)
 #   rank      : un classement : le meme calcul par groupe, trie, avec un limit (ex: le top 5)
 #   trend     : une evolution dans le temps : le meme calcul par periode (annee, trimestre, mois)
-# describe, compare, rank_change, distribution, outlier_detection : pas encore pris en charge, le LLM doit refuser (voir le prompt)
+#   compare   : deux periodes face a face, au total ou par groupe (ex: qui a le plus progresse entre 2020 et 2025). Couvre aussi rank_change
+#   describe  : un apercu du contenu : les colonnes, leurs annees, leurs valeurs les plus frequentes
+#   distribution : la part de chaque groupe dans le total, en pourcentage (nombre de lignes ou somme)
+#   outlier_detection : les lignes dont la valeur d'une colonne numerique sort du lot
 
 
 class FiltreSpec(BaseModel): # une condition pour ne garder que certaines lignes : une colonne, un operateur, une valeur
@@ -16,16 +19,25 @@ class FiltreSpec(BaseModel): # une condition pour ne garder que certaines lignes
     value: Any # son bon type depend de la colonne (texte, nombre ou date), on le verifie dans le filtre metier
 
 
+class ComparaisonSpec(BaseModel): # les deux periodes a comparer, ex: 2020 puis 2025
+    model_config = ConfigDict(extra="forbid")
+    date_column: StrictStr # la colonne de date qui place chaque ligne dans une periode
+    start: StrictStr # la periode d'avant : "2020", "2020 T1" ou "2020-03" selon period
+    end: StrictStr # la periode d'apres, ecrite pareil
+    measure: Literal["difference", "percentage"] = "difference" # difference = apres moins avant ; percentage = la meme chose en % d'avant
+
+
 class AnalysisSpec(BaseModel): # la spec complete. Les champs sans "= ..." sont obligatoires, les autres ont une valeur par defaut
     model_config = ConfigDict(extra="forbid")
-    intent: Literal["aggregate", "rank", "trend"]
+    intent: Literal["aggregate", "rank", "trend", "compare", "describe", "distribution", "outlier_detection"]
     dataset_id: StrictInt # le dataset choisi : doit etre un dataset_id du catalogue (verifie dans le filtre metier)
     aggregation: Literal["count", "sum", "mean", "min", "max"]
     metric: StrictStr | None = None # la colonne sur laquelle on calcule. None = on compte les lignes (seulement avec count)
     group_by: list[StrictStr] = [] # les colonnes de regroupement. Liste vide = un seul resultat pour tout le dataset
     filters: list[FiltreSpec] = [] # liste vide = on garde toutes les lignes
-    period: Literal["annee", "trimestre", "mois"] | None = None # seulement avec trend
-    order: Literal["asc", "desc"] | None = None # desc = du plus grand au plus petit. Obligatoire avec rank
+    period: Literal["annee", "trimestre", "mois"] | None = None # seulement avec trend et compare
+    order: Literal["asc", "desc"] | None = None # desc = du plus grand au plus petit. Obligatoire avec rank, et avec compare par groupe
+    compare: ComparaisonSpec | None = None # seulement avec compare
     limit: StrictInt | None = Field(default=None, ge=1) # None = pas de limite (on ne coupe jamais les resultats en silence), sinon un entier >= 1
 
 

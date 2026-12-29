@@ -1,5 +1,5 @@
 #sert a definir la BDD
-from sqlalchemy import Column, Integer, String, Text, DateTime, JSON, ForeignKey, func
+from sqlalchemy import Boolean, Column, Integer, String, Text, DateTime, JSON, ForeignKey, LargeBinary, func
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base() # la classe de depart, toutes nos tables vont en heriter
@@ -57,6 +57,44 @@ class Transformation(Base): # le journal : comment une version a été fabriqué
     cree_le = Column(DateTime, server_default=func.now())
 # une table à part, et pas une colonne ajoutée à version_dataset : create_all crée les tables qui manquent mais ne modifie pas celles qui existent
 
+class TransformationLot(Base): # le journal d'un dataset fabriqué à partir de plusieurs fichiers déposés d'un coup
+    __tablename__ = "transformation_lot"
+    id = Column(Integer, primary_key=True)
+    version_resultat_id = Column(Integer, ForeignKey("version_dataset.id"), nullable=False) # la version créée
+    entrees = Column(JSON, nullable=False) # chaque fichier reçu : nom, feuille, empreinte
+    renommages = Column(JSON, nullable=False) # pour chaque feuille : ancien titre de colonne -> nouveau
+    operations = Column(JSON, nullable=False) # la recette, dans l'ordre
+    problemes = Column(JSON, nullable=False) # les cases qui ont résisté : fichier, feuille, ligne, message
+    lignes_retirees = Column(JSON, nullable=False) # les lignes qui recopiaient les titres : fichier, feuille, ligne
+    cree_le = Column(DateTime, server_default=func.now())
+
+class FicheDataset(Base): # ce que le responsable sait d'un dataset, en plus de ses fichiers
+    __tablename__ = "fiche_dataset"
+    dataset_id = Column(Integer, ForeignKey("dataset.id"), primary_key=True)
+    lien_origine = Column(String) # la page officielle où le fichier a été pris
+    licence = Column(String)
+    confidentiel = Column(Boolean, nullable=False, default=False) # True : aucune ligne n'est envoyée aux modèles en ligne
+    retire = Column(Boolean, nullable=False, default=False) # True : plus proposé dans les questions
+
+class ApercuVersion(Base): # quelques lignes d'une version, lues une seule fois dans le fichier
+    __tablename__ = "apercu_version"
+    version_id = Column(Integer, ForeignKey("version_dataset.id"), primary_key=True)
+    lignes = Column(JSON, nullable=False)
+
+class Vecteur(Base): # le sens d'un texte (un chunk ou un dataset) sous forme d'une liste de nombres : un embedding
+    __tablename__ = "vecteur"
+    id = Column(Integer, primary_key=True)
+    objet = Column(String, nullable=False) # "chunk" ou "dataset"
+    objet_id = Column(Integer, nullable=False)
+    modele = Column(String, nullable=False) # les vecteurs de deux modèles différents ne se comparent pas
+    empreinte_texte = Column(String, nullable=False) # si le texte change, le vecteur est recalculé
+    valeurs = Column(JSON, nullable=False)
+
+class ContenuFichier(Base): # les octets d'un fichier, gardés en base quand le disque du serveur est effacé à chaque redémarrage
+    __tablename__ = "contenu_fichier"
+    empreinte = Column(String, primary_key=True)
+    octets = Column(LargeBinary, nullable=False)
+
 class Document(Base):
     __tablename__ = "document"
     id = Column(Integer, primary_key=True)
@@ -66,6 +104,21 @@ class Document(Base):
     nombre_pages = Column(Integer, nullable=False)
     nombre_pages_sans_texte = Column(Integer, nullable=False) # pages ou on n'a pas pu lire de texte (souvent des scans). 0 = tout le PDF a ete lu
     cree_le = Column(DateTime, server_default=func.now())
+
+class ExtractionDocument(Base): # les tables lues dans un PDF, avec les corrections du journaliste
+    __tablename__ = "extraction_document"
+    document_id = Column(Integer, ForeignKey("document.id"), primary_key=True)
+    marches = Column(JSON, nullable=False)
+    lignes = Column(JSON, nullable=False) # les soumissionnaires
+    remarques = Column(JSON, nullable=False)
+    confirmes = Column(JSON, nullable=False) # les doutes relus et confirmés tels quels
+    corrections = Column(JSON, nullable=False) # chaque case changée à la main : avant, après
+
+class StatutDataset(Base): # ce que l'équipe dit de la fiabilité d'un dataset
+    __tablename__ = "statut_dataset"
+    dataset_id = Column(Integer, ForeignKey("dataset.id"), primary_key=True)
+    valide = Column(Boolean, nullable=False, default=False) # relu par l'équipe
+    perime = Column(Boolean, nullable=False, default=False) # une version plus récente existe ailleurs
 
 class Chunk(Base):
     __tablename__ = "chunk"

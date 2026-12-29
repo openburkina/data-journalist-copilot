@@ -136,15 +136,25 @@ button:disabled{opacity:.4;cursor:default}
 .bulle-question{max-width:86%;padding:10px 16px;border-radius:20px 20px 6px 20px;background:var(--s2);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
 .papier{background:var(--papier);color:var(--encre);border-radius:24px;padding:22px 20px 16px;border:1px solid var(--trait-papier);box-shadow:0 22px 44px -22px var(--ombre-papier);animation:monte .5s var(--entree) backwards}
 .phrase-reponse{margin:0 0 14px;font:450 24px/1.3 "Newsreader",serif;letter-spacing:-.005em}
-.gros-chiffre{font:500 64px/1 "Newsreader",serif;margin:6px 0 18px;letter-spacing:-.02em}
-.gros-chiffre small{font-size:20px;font-weight:400;color:var(--encre2);margin-left:6px;letter-spacing:0}
+.gros-chiffre{container-type:inline-size;font:400 20px/1.35 "Newsreader",serif;margin:6px 0 18px;overflow-wrap:break-word}
+.gros-chiffre .valeur{font-size:min(64px,calc(200cqi / var(--caracteres)));font-weight:500;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}
+.gros-chiffre small{font-size:20px;color:var(--encre2)}
+.couverture{margin:12px 0 16px;font-size:14px;line-height:1.5;color:var(--encre2);overflow-wrap:anywhere}
+.couverture.incomplete{padding-left:10px;border-left:3px solid var(--laterite-papier);color:var(--encre)}
 .barres{list-style:none;margin:6px 0 18px;padding:0;display:flex;flex-direction:column;gap:12px}
 .barre-ligne{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:5px}
 .barre-ligne span:first-child{min-width:0;overflow-wrap:anywhere}
-.barre-valeur{font-weight:600}
+.barre-valeur{font-weight:600;white-space:nowrap}
 .barre-piste{height:10px;border-radius:5px;background:var(--papier2);overflow:hidden}
 .barre-piste i{display:block;height:100%;border-radius:5px;background:var(--encre);transform-origin:left;animation:remplit .8s var(--entree) backwards}
 .barres li:first-child .barre-piste i{background:var(--laterite-papier)}
+.comparaison .barres li .barre-piste i{background:var(--encre)}
+.comparaison .barres li.baisse .barre-piste i{background:var(--laterite-papier)}
+.detail-barre{display:block;margin-top:4px;font-size:13px;color:var(--encre2);overflow-wrap:anywhere}
+.description .barre-ligne b{min-width:0;overflow-wrap:anywhere}
+.inhabituelles .barre-valeur{flex:none}
+.description .barre-ligne .note{color:var(--encre2);font-size:13px;white-space:nowrap}
+.detail-comparaison{margin:4px 0 14px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .plus-de-lignes{margin:-6px 0 16px}
 .sans-calcul{margin:4px 0 16px;padding:14px 16px;border-radius:16px;border:1.5px dashed #b9b2a4;display:flex;flex-direction:column;gap:4px;color:var(--encre2)}
 .sans-calcul b{color:var(--encre);font-size:18px;font-weight:500}
@@ -280,6 +290,30 @@ button:disabled{opacity:.4;cursor:default}
 .bientot-boite{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:6px 0 4px}
 .bientot-boite h2{margin:0;font:500 28px/1.15 "Newsreader",serif}
 .bientot-boite p{margin:0;color:var(--texte2);font-size:16px;line-height:1.5}
+/* le depot en masse : les listes longues (noms de fichiers, de colonnes) passent a la ligne au lieu de deborder */
+.liste-depot{margin:4px 0 12px;padding-left:18px;font-size:13px;color:var(--texte2);line-height:1.5;overflow-wrap:anywhere}
+.carte-produire .etapes li>span:last-child{min-width:0;overflow-wrap:anywhere}
+/* les exemples a l'interieur d'une etape sont une liste simple, sans les ronds ni le trait des etapes */
+.etapes .liste-depot li{display:list-item;padding:0}
+.etapes .liste-depot li::before{display:none}
+.carte-produire .explication,.carte-produire .note{overflow-wrap:anywhere}
+.demande{width:min(360px,calc(100% - 32px));padding:20px;border-radius:22px;border:1px solid var(--trait);background:var(--s1);color:var(--texte)}
+.demande::backdrop{background:rgba(0,0,0,.55)}
+.carte-produire .puces .puce{max-width:100%;padding:8px 14px;text-align:left;overflow-wrap:anywhere}
+.case-a-cocher{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.case-a-cocher input{width:20px;height:20px;flex:none;accent-color:var(--laterite)}
+.groupes-noms summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:var(--laterite2)}
+.groupes-noms ul{margin:0 0 10px;padding-left:18px}
+.groupes-noms li,.groupe-noms p,.groupe-noms .case-a-cocher span{overflow-wrap:anywhere}
+.groupe-noms{border-top:1px solid var(--trait);padding:8px 0}
+.groupe-noms p{margin:4px 0}
+.barre-appliquer{position:sticky;bottom:-26px;padding:12px 0 18px;background:var(--s1);display:flex}
+.barre-appliquer .bouton-principal{width:100%}
+.barre-appliquer .bouton-principal:disabled{opacity:.5}
+textarea.champ-texte{display:block;padding:12px 16px;min-height:104px;line-height:1.5;resize:vertical}
+input[type=file].champ-texte{padding:12px 16px}
+a.option,a.bouton-second{color:inherit;text-decoration:none}
+a.option .etat{overflow-wrap:anywhere}
 .champ-texte{width:100%;min-height:52px;padding:0 16px;border-radius:16px;background:var(--s2);border:1px solid var(--trait2);color:var(--texte);font:400 16px "Instrument Sans",sans-serif;margin-top:6px}
 .puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .puce{min-height:44px;padding:0 14px;border-radius:22px;background:var(--s2);border:1px solid var(--trait);font-size:14px;font-weight:500;display:inline-flex;align-items:center}
@@ -435,6 +469,8 @@ button:disabled{opacity:.4;cursor:default}
 const CLE_DISCUSSIONS = "odc_discussions"; // les discussions sont gardees dans le navigateur (localStorage), jamais envoyees au backend
 const CLE_THEME = "odc_theme"; // "clair", "sombre" ou rien (on suit l'appareil)
 const CLE_ECONOME = "odc_econome";
+const CLE_DEPOT = "odc_depot"; // le depot en cours, pour le retrouver apres un rechargement de la page
+const CLE_MOT = "odc_mot_de_passe"; // gardé seulement tant que l'onglet est ouvert (sessionStorage)
 const LONGUEUR_MAX_QUESTION = 500; // la meme valeur que MAX_LONGUEUR_QUESTION dans app/config.py
 const MESSAGES_PAR_PAGE = 10; // nombre de barres affichees avant "Voir les autres"
 
@@ -479,7 +515,6 @@ const ICONES = {
 const BIENTOT = {
   dicter: ["Dictée vocale", "Posez votre question à voix haute. Le micro arrivera dans une prochaine version."],
   importer_pdf: ["Importer un PDF", "Déposez un rapport : le texte est extrait, découpé en passages et rattaché à son fichier d'origine."],
-  importer_tableau: ["Importer un tableau", "Ajoutez un fichier xlsx ou csv comme nouvelle version d'un dataset, avec son empreinte."],
   importer_lien: ["Importer depuis un lien", "Collez l'adresse d'un fichier public : il sera téléchargé, vérifié et versionné."],
   importer_scan: ["Photo ou scan", "Une page photographiée devient du texte grâce à la reconnaissance de caractères (OCR)."],
   recherche_documents: ["Recherche dans les documents", "Retrouvez les passages qui répondent à votre question, même quand ils emploient d'autres mots."],
@@ -496,7 +531,6 @@ const BIENTOT = {
   apercu: ["Aperçu des lignes", "Parcourez les premières lignes du fichier avant de poser une question."],
   versions: ["Historique des versions", "Comparez les versions successives d'un dataset et retrouvez celle qui a été citée."],
   lien_origine: ["Lien d'origine", "Ouvrez la page du portail officiel d'où provient le fichier."],
-  constructeur: ["Création du dataset", "Le constructeur enchaîne vos transformations. Le serveur valide chacune avant de l'exécuter."],
   veille: ["Veille des datasets", "Soyez prévenu quand une nouvelle version d'un dataset arrive."],
   langue: ["Autres langues", "L'interface et les questions en anglais, en dioula et en mooré arriveront plus tard."],
   quotas: ["Quotas de questions", "Suivez le nombre de questions restantes et la date de remise à zéro."],
@@ -517,29 +551,6 @@ const PRODUCTIONS = [
   ["exporter", "Export CSV ou PDF", "Le résultat avec sa citation"],
 ];
 
-// le constructeur de dataset : les etapes dans l'ordre, et ce que fait chaque operation (les memes noms que dans le cahier des charges)
-const ETAPES_CONSTRUCTEUR = [
-  ["Sélection", ["select", "filter"]],
-  ["Nettoyage", ["dedupe", "handle_missing", "flag_outliers"]],
-  ["Conversion", ["cast", "rename", "convert_unit"]],
-  ["Harmonisation", ["harmonize_entities", "map_codes"]],
-  ["Jointure", ["join"]],
-  ["Dataset final", []],
-];
-const OPERATIONS = {
-  select: "garder certaines colonnes seulement.",
-  filter: "garder les lignes qui respectent une condition.",
-  dedupe: "retirer les lignes en double.",
-  handle_missing: "décider quoi faire des valeurs manquantes : les garder, les remplir ou retirer la ligne.",
-  flag_outliers: "signaler les valeurs qui sortent de l'ordinaire, sans les supprimer.",
-  cast: "changer le type d'une colonne : texte, nombre ou date.",
-  rename: "donner un nom plus clair à une colonne.",
-  convert_unit: "convertir une unité, par exemple des FCFA en millions de FCFA.",
-  harmonize_entities: "rassembler les écritures différentes d'un même nom, comme « C.H.U. Bogodogo » et « CHU de Bogodogo ».",
-  map_codes: "remplacer un code par son libellé.",
-  join: "rapprocher deux datasets grâce à une colonne commune.",
-};
-
 // le parcours d'un fichier depose : [titre, phrase, fait ?]
 const TRAITEMENTS = [
   ["Dépôt du fichier", "Le fichier est enregistré tel quel.", true],
@@ -547,7 +558,7 @@ const TRAITEMENTS = [
   ["Nettoyage", "Les coupures et les en-têtes répétés sont retirés.", true],
   ["Découpage en passages", "Chaque page est coupée en passages numérotés.", true],
   ["Empreinte du fichier", "Un code SHA-256 identifie le fichier. Il devient son sceau.", true],
-  ["Index de recherche", "Retrouver un passage par le sens.", false],
+  ["Index de recherche", "Retrouver un passage par le sens.", true],
 ];
 
 /* =====================================================================
@@ -561,11 +572,12 @@ const etat = {
   courante: null, // l'id de la discussion affichee (null = une nouvelle, pas encore creee)
   parcours: null, // null = l'accueil, "sujet" = le parcours "dire mon sujet"
   sujet: "", // le sujet ecrit dans ce parcours
+  propositions: null, // ce que rend POST /datasets/rechercher pour ce sujet
   portee: null, // null = "Tous les datasets" (on n'envoie pas dataset_id), sinon un dataset_id
   en_attente: false,
   frais: null, // l'id du message qui vient d'arriver : son cachet fait une petite animation
   segment_depot: "datasets",
-  operation: "select",
+  lot: null, // le depot de plusieurs fichiers en cours (onglet imports), voir lot_vide()
   econome: false,
   datasets: [], // ce que rend GET /datasets
   documents: [], // ce que rend GET /documents
@@ -891,7 +903,9 @@ function ecrire_citation(p) {
   if (p.periode) texte += `, période ${p.periode}`;
   texte += `, fichier ${p.fichier}`;
   if (p.feuille) texte += ` (feuille « ${p.feuille} »)`;
-  return texte + `, empreinte ${p.empreinte.slice(0, 12)}.`;
+  if (p.lien_origine) texte += `, ${p.lien_origine}`;
+  if (p.licence) texte += `, licence : ${p.licence}`;
+  return texte + `, empreinte ${p.empreinte.slice(0, 12)}, consulté le ${new Date().toLocaleDateString("fr-FR")}.`;
 }
 
 function copier_citation(texte) {
@@ -1039,7 +1053,7 @@ function dessiner_accueil() {
     el("div", "cartes-entree", [
       carte_entree("ampoule", "Dire mon sujet", "Décrivez ce qui vous intéresse, je propose les datasets qui correspondent.", null, () => { etat.parcours = "sujet"; dessiner_tout(); }),
       carte_entree("base", "Parcourir le catalogue", etat.datasets.length + " dataset" + (etat.datasets.length > 1 ? "s" : "") + ", chacun avec sa source et sa période.", null, () => changer_onglet("depot")),
-      carte_entree("deposer", "Apporter mon fichier", "Un tableau ou un PDF à interroger comme le reste du dépôt.", "Bientôt", () => changer_onglet("imports")),
+      carte_entree("deposer", "Apporter mes fichiers", "Des tableaux à réunir, nettoyer, puis interroger.", null, () => changer_onglet("imports")),
     ]),
     el("h3", "titre-section", "Ou essayez une question"),
     el("div", "exemples", EXEMPLES.map(q => el("button", "exemple appui", q, { onclick: () => poser(q) }))),
@@ -1069,23 +1083,19 @@ function carte_entree(dessin, nom, description, bientot, action) {
   ], { onclick: action });
 }
 
-const MOTS_VIDES = ["les", "des", "une", "sur", "que", "qui", "pour", "par", "dans", "aux", "est", "sont", "avec", "mes", "ses", "leur", "quel", "quels", "quelle", "quelles", "veux", "voir", "savoir", "sujet", "donnees", "donnee"];
-
-function sans_accent(texte) {
-  return String(texte || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function recommander(sujet) {
-  // vient de l'exterieur : le sujet ecrit par le journaliste. determine ici : les datasets dont le titre ou la source partage un mot
-  // avec le sujet, du plus proche au moins proche. Ce n'est PAS une recherche du backend : seulement les mots des titres
-  const mots = sans_accent(sujet).split(/[^a-z0-9]+/).filter(m => m.length >= 3 && !MOTS_VIDES.includes(m));
-  const resultats = [];
-  for (const d of etat.datasets) {
-    const titre = sans_accent(d.dataset + " " + (d.source || "")).split(/[^a-z0-9]+/).filter(m => m.length >= 3);
-    const trouves = mots.filter(m => titre.some(t => t.startsWith(m.slice(0, 4)) || m.startsWith(t.slice(0, 4))));
-    if (trouves.length > 0) resultats.push({ dataset: d, mots: trouves });
-  }
-  return resultats.sort((a, b) => b.mots.length - a.mots.length);
+async function chercher_sujet(sujet) {
+  // vient de l'exterieur : le sujet ecrit par le journaliste
+  // determine ici : les datasets proposes par le serveur (recherche par le sens, ou par mots si le modele ne repond pas)
+  etat.sujet = sujet.trim();
+  etat.propositions = null;
+  if (!etat.sujet) { dessiner_principal(); return; }
+  const demande = etat.sujet;
+  etat.propositions = { en_cours: true };
+  dessiner_principal();
+  const contenu = await envoyer_au_serveur("/datasets/rechercher", { sujet: demande });
+  if (etat.sujet !== demande) return; // le journaliste a deja cherche autre chose
+  etat.propositions = contenu;
+  dessiner_principal();
 }
 
 function ligne_dataset(d, raison) {
@@ -1095,15 +1105,16 @@ function ligne_dataset(d, raison) {
   return el("div", "ligne-depot avec-action", [
     el("button", "ligne-ouvrir appui", [
       dessiner_sceau(connue ? connue.empreinte : "", 52, "sombre", connue ? "hash" : "vide", false),
-      el("span", "texte-ligne", [el("span", "q", d.dataset), el("span", "etat", d.source), el("span", "lieu", ecrire_version(d)), raison ? el("span", "raison", raison) : null]),
+      el("span", "texte-ligne", [el("span", "q", d.dataset), el("span", "etat", d.source), el("span", "lieu", ecrire_version(d)), el("span", "lieu", majuscule(d.fiabilite)), raison ? el("span", "raison", raison) : null]),
     ], { "aria-label": "Voir la fiche de " + d.dataset, onclick: () => ouvrir_feuille("dataset", { id: d.dataset_id }) }),
-    el("button", "bouton-principal petit appui", "Interroger", { "aria-label": "Interroger " + d.dataset, onclick: () => interroger_ce_dataset(d) }),
+    d.retire ? el("span", "badge-bientot", "Retiré")
+      : el("button", "bouton-principal petit appui", "Interroger", { "aria-label": "Interroger " + d.dataset, onclick: () => interroger_ce_dataset(d) }),
   ]);
 }
 
 function dessiner_sujet() {
   // le parcours "dire mon sujet" : on ecrit un sujet, on voit les datasets proposes, on en choisit un
-  const lancer = () => { etat.sujet = document.getElementById("sujet-champ").value.trim(); dessiner_principal(); };
+  const lancer = () => chercher_sujet(document.getElementById("sujet-champ").value);
   const champ = el("input", "champ-sujet", null, { id: "sujet-champ", type: "text", maxlength: "120", autocomplete: "off", enterkeyhint: "search",
     placeholder: "Par exemple : les marchés publics", value: etat.sujet, "aria-label": "Votre sujet",
     onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); lancer(); } } });
@@ -1112,17 +1123,20 @@ function dessiner_sujet() {
     el("h2", "titre-sujet", "Quel sujet vous intéresse ?"),
     el("div", "rangee-sujet", [champ, el("button", "bouton-principal appui", "Chercher", { onclick: lancer })]),
     el("div", "exemples", ["Marchés publics attribués", "Soumissionnaires", "Appels d'offres"].map(q =>
-      el("button", "exemple petit appui", q, { onclick: () => { etat.sujet = q; dessiner_principal(); } }))),
+      el("button", "exemple petit appui", q, { onclick: () => chercher_sujet(q) }))),
   ]);
-  if (etat.sujet) {
-    const propositions = recommander(etat.sujet);
-    if (propositions.length === 0) {
-      boite.appendChild(el("p", "note", "Aucun dataset ne porte ce mot dans son titre. Voici tout le catalogue : choisissez, ou reformulez votre sujet.", { style: "margin:18px 4px 10px" }));
+  const r = etat.propositions;
+  if (etat.sujet && r && r.en_cours) boite.appendChild(el("p", "note", "Recherche…", { role: "status", style: "margin:18px 4px 0" }));
+  else if (etat.sujet && r) {
+    const trouves = (r.propositions || []).map(p => etat.datasets.find(d => d.dataset_id === p.dataset_id)).filter(Boolean);
+    if (trouves.length === 0) {
+      boite.appendChild(el("p", "note", (r.code === "succes" ? "Aucun dataset ne correspond à ces mots." : majuscule(r.message)) + " Voici tout le catalogue : choisissez, ou reformulez votre sujet.", { style: "margin:18px 4px 10px" }));
       for (const d of etat.datasets) boite.appendChild(ligne_dataset(d, null));
     } else {
-      boite.appendChild(el("h3", "titre-section", propositions.length + " dataset" + (propositions.length > 1 ? "s" : "") + " pour « " + etat.sujet + " »"));
-      for (const p of propositions) boite.appendChild(ligne_dataset(p.dataset, "Titre proche de : " + [...new Set(p.mots)].join(", ")));
-      boite.appendChild(el("p", "note", "Les propositions se basent sur les mots des titres. Elles ne remplacent pas le catalogue.", { style: "margin:6px 4px 0" }));
+      boite.appendChild(el("h3", "titre-section", trouves.length + " dataset" + (trouves.length > 1 ? "s" : "") + " pour « " + etat.sujet + " »"));
+      for (const d of trouves) boite.appendChild(ligne_dataset(d, null));
+      boite.appendChild(el("p", "note", r.methode === "sens" ? "Classés du plus proche au moins proche par le sens. À vous de vérifier qu'ils conviennent."
+        : "Le modèle de recherche par le sens ne répond pas : ces datasets partagent des mots avec votre sujet.", { style: "margin:6px 4px 0" }));
     }
   }
   setTimeout(() => { const c = document.getElementById("sujet-champ"); if (c && !etat.sujet) c.focus(); }, 60);
@@ -1133,7 +1147,7 @@ function dessiner_reprendre() {
   // les trois dernieres discussions, avec l'etat de leur derniere question. Rien s'il n'y en a pas
   const recentes = [...etat.discussions].filter(d => d.messages.length > 0).sort((a, b) => b.quand - a.quand).slice(0, 3);
   if (recentes.length === 0) return el("span");
-  const textes = { precision: "Précision requise", relancer: "À relancer", pret: "Réponse sourcée", plus_tard: "Comprise, calcul à venir", hors_perimetre: "Hors périmètre", attente: "En cours" };
+  const textes = { precision: "Précision requise", relancer: "À relancer", pret: "Réponse sourcée", plus_tard: "Comprise, calcul non effectué", hors_perimetre: "Hors périmètre", attente: "En cours" };
   const anneaux = { precision: "precision", relancer: "relancer", pret: "pret", plus_tard: "plus-tard", hors_perimetre: "", attente: "plus-tard" };
   return el("div", null, [
     el("h3", "titre-section", "Reprendre"),
@@ -1175,30 +1189,309 @@ function dessiner_panneau() {
   }
   panneau.appendChild(liste);
   panneau.appendChild(el("button", "bouton-second appui", "Voir tout le dépôt", { onclick: () => changer_onglet("depot") }));
-  panneau.appendChild(el("button", "bouton-second appui", ["Apporter mon fichier", el("span", "badge-bientot", "Bientôt")], { onclick: () => changer_onglet("imports") }));
+  panneau.appendChild(el("button", "bouton-second appui", "Apporter mes fichiers", { onclick: () => changer_onglet("imports") }));
+}
+
+/* ---------- onglet Imports : deposer beaucoup de tableaux, accepter les groupes un par un ---------- */
+// choix metier : on redemande au serveur ou en est l'analyse toutes les 1,5 seconde, et on abandonne apres 5 reponses ratees de suite
+const DELAI_SUIVI = 1500;
+const PANNES_MAX = 5;
+
+function lot_vide() {
+  return { phase: "choix", id: null, envoi_fini: false, fait: 0, total: 0, message: "", refuses: [], groupes: [], source: "", periode: "" };
+}
+
+function memoriser_le_depot(lot) {
+  // vient de l'exterieur : le depot en cours
+  // determine ici : ce que le navigateur garde pour le retrouver apres un rechargement
+  try {
+    localStorage.setItem(CLE_DEPOT, JSON.stringify({ id: lot.id, envoi_fini: lot.envoi_fini, source: lot.source, periode: lot.periode, refuses: lot.phase === "pret" ? lot.refuses_a_l_envoi : lot.refuses }));
+  } catch (erreur) { /* sans memoire du navigateur, le depot marche quand meme */ }
+}
+
+function depot_a_reprendre() {
+  // rien ne vient de l'exterieur : ce que le navigateur a garde
+  // determine ici : le depot laisse en cours, ou un depot vide
+  const lot = lot_vide();
+  let garde = null;
+  try { garde = JSON.parse(localStorage.getItem(CLE_DEPOT)); } catch (erreur) { /* rien a reprendre */ }
+  if (!garde || !garde.id) return lot;
+  Object.assign(lot, { id: garde.id, envoi_fini: garde.envoi_fini, source: garde.source || "", periode: garde.periode || "", refuses: garde.refuses || [] });
+  lot.refuses_a_l_envoi = lot.refuses.slice();
+  if (!garde.envoi_fini) {
+    // choix metier : un envoi coupe a la moitie n'est pas analyse, il manquerait des fichiers sans qu'on le voie
+    lot.phase = "echec";
+    lot.message = "L'envoi a été interrompu : redéposez les fichiers.";
+    return lot;
+  }
+  lot.phase = "reprise";
+  suivre_le_depot(lot); // les reponses arrivent ensuite, l'ecran sera redessine
+  return lot;
+}
+
+function redessiner_le_depot() {
+  if (etat.onglet === "imports") dessiner_principal();
+}
+
+function echec_du_depot(lot, message) {
+  lot.phase = "echec";
+  lot.message = majuscule(message);
+  redessiner_le_depot();
+}
+
+async function deposer_les_fichiers(fichiers) {
+  // vient de l'exterieur : les fichiers choisis par le responsable
+  // determine ici : ils sont envoyes un par un, puis analyses ensemble. Aucun dataset n'est cree ici
+  const lot = lot_vide();
+  lot.phase = "envoi"; lot.total = fichiers.length;
+  etat.lot = lot;
+  redessiner_le_depot();
+  const creation = await envoyer_au_serveur("/lots", {});
+  if (creation.code !== "succes") return echec_du_depot(lot, creation.message);
+  lot.id = creation.lot_id;
+  memoriser_le_depot(lot);
+  for (const fichier of fichiers) {
+    if (etat.lot !== lot) return; // un autre depot a ete commence
+    // encodeURIComponent : le nom voyage dans un en-tete, qui n'accepte pas les accents
+    const envoi = await appeler_le_serveur(`/lots/${lot.id}/fichiers`, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Nom-Fichier": encodeURIComponent(fichier.name) }, body: fichier });
+    if (envoi.code !== "succes") lot.refuses.push({ fichier: fichier.name, raison: envoi.message });
+    lot.fait += 1;
+    redessiner_le_depot();
+  }
+  lot.phase = "analyse"; lot.total = fichiers.length - lot.refuses.length; lot.fait = 0;
+  lot.envoi_fini = true; lot.refuses_a_l_envoi = lot.refuses.slice();
+  memoriser_le_depot(lot);
+  redessiner_le_depot();
+  const depart = await envoyer_au_serveur(`/lots/${lot.id}/analyser`, {});
+  if (depart.code !== "succes") return echec_du_depot(lot, depart.message);
+  await suivre_le_depot(lot);
+}
+
+async function suivre_le_depot(lot) {
+  // vient de l'exterieur : le depot en cours d'analyse
+  // determine ici : on demande l'avancement jusqu'a ce que les groupes soient prets
+  let pannes = 0, relances = 0;
+  await new Promise(suite => setTimeout(suite, 0)); // laisse le temps a etat.lot d'etre en place
+  while (etat.lot === lot) {
+    const contenu = await appeler_le_serveur(`/lots/${lot.id}`);
+    if (contenu.code === "clarification") { // ce depot n'existe plus sur le serveur : on l'oublie
+      try { localStorage.removeItem(CLE_DEPOT); } catch (erreur) { /* rien a oublier */ }
+    }
+    if (contenu.code === "clarification" || contenu.code === "mot_de_passe" || contenu.code === "acces_interdit") return echec_du_depot(lot, contenu.message);
+    if (contenu.code !== "succes") {
+      pannes += 1;
+      if (pannes >= PANNES_MAX) return echec_du_depot(lot, contenu.message);
+    } else {
+      pannes = 0;
+      if (contenu.etat === "pret") {
+        lot.phase = "pret";
+        lot.refuses.push(...contenu.refuses);
+        // choix metier : s'il n'y a qu'un dataset qu'on peut completer, il est propose d'office (rien n'est ecrit sans confirmation)
+        lot.groupes = contenu.groupes.map(g => Object.assign(g, { nom: g.nom_propose, ouvert: false, en_cours: false, message: "",
+          apercu: null, garder: false, cible: g.compatibles && g.compatibles.length === 1 && !g.cree ? g.compatibles[0].dataset_id : 0 }));
+        redessiner_le_depot();
+        toast("Analyse terminée");
+        return;
+      }
+      if (contenu.etat === "interrompu" && relances < 1) {
+        // le serveur a redemarre : les fichiers sont deja chez lui, on relance seulement l'analyse
+        relances += 1;
+        const depart = await envoyer_au_serveur(`/lots/${lot.id}/analyser`, {});
+        if (depart.code !== "succes") return echec_du_depot(lot, depart.message);
+        continue;
+      }
+      if (contenu.etat !== "analyse") return echec_du_depot(lot, contenu.message || "l'analyse s'est arrêtée, redéposez les fichiers");
+      lot.phase = "analyse";
+      lot.fait = contenu.fait; lot.total = contenu.total;
+      redessiner_le_depot();
+    }
+    await new Promise(suite => setTimeout(suite, DELAI_SUIVI));
+  }
+}
+
+async function creer_depuis_le_depot(lot, g) {
+  // vient de l'exterieur : le depot et le groupe accepte par le responsable
+  // determine ici : le dataset de ce groupe est cree, ou un message dit pourquoi
+  if (g.en_cours || g.cree) return;
+  g.message = "";
+  if (!lot.source.trim()) {
+    g.message = "Indiquez d'abord la source des fichiers, plus haut.";
+    return redessiner_le_depot();
+  }
+  g.en_cours = true;
+  redessiner_le_depot();
+  const contenu = await envoyer_au_serveur(`/lots/${lot.id}/groupes/${g.numero}/creer`, { nom: g.nom.trim(), source: lot.source.trim(), periode: lot.periode.trim() });
+  g.en_cours = false;
+  if (contenu.code === "succes") {
+    g.cree = { dataset_id: contenu.dataset_id, numero: contenu.numero, nom: contenu.nom };
+    await charger_datasets(); // la liste contient maintenant le nouveau dataset
+    toast("Dataset créé");
+  } else g.message = majuscule(contenu.message);
+  redessiner_le_depot();
+}
+
+async function completer_depuis_le_depot(lot, g, confirmer) {
+  // vient de l'exterieur : le depot, le groupe, et confirmer (false : seulement l'apercu)
+  // determine ici : l'apercu de ce qui sera ajoute, ou la nouvelle version du dataset
+  if (g.en_cours || g.cree) return;
+  g.en_cours = true; g.message = "";
+  redessiner_le_depot();
+  const contenu = await envoyer_au_serveur(`/lots/${lot.id}/groupes/${g.numero}/completer`, {
+    dataset_id: g.cible, periode: lot.periode.trim(), garder_presentes: g.garder, confirmer,
+    version_vue: g.apercu ? g.apercu.version_vue : null,
+  });
+  g.en_cours = false;
+  if (contenu.code !== "succes") { g.message = majuscule(contenu.message); g.apercu = null; }
+  else if (!contenu.enregistre) g.apercu = contenu;
+  else {
+    g.cree = { dataset_id: contenu.dataset_id, numero: contenu.numero, nom: contenu.nom, ajoutees: contenu.ajoutees };
+    g.apercu = null;
+    await charger_datasets(); // la liste contient la nouvelle version
+    toast("Dataset complété");
+  }
+  redessiner_le_depot();
+}
+
+function choix_de_destination(g) {
+  // vient de l'exterieur : un groupe et les datasets qu'il peut completer
+  // determine ici : les boutons "completer ce dataset" ou "nouveau dataset"
+  if (g.cree || !g.compatibles || !g.compatibles.length) return null;
+  const puce = (id, texte) => el("button", g.cible === id ? "puce actif appui" : "puce appui", texte,
+    { type: "button", "aria-pressed": String(g.cible === id), disabled: g.en_cours, onclick: () => { g.cible = id; g.apercu = null; g.message = ""; redessiner_le_depot(); } });
+  return [
+    el("p", "note", "Où mettre ces lignes ?", { style: "margin:0" }),
+    el("div", "puces", [g.compatibles.map(c => puce(c.dataset_id, `Compléter « ${c.nom} » (${c.source})`)), puce(0, "Nouveau dataset")], { style: "margin-bottom:14px" }),
+  ];
+}
+
+function apercu_de_l_ajout(lot, g) {
+  // vient de l'exterieur : l'apercu calcule par le serveur
+  // determine ici : ce que le responsable lit avant de confirmer
+  const a = g.apercu;
+  return el("div", "explication", [
+    el("b", null, `${compter(a.ajoutees, "ligne")} à ajouter à « ${a.nom} » : ${compter(a.total, "ligne")} au total, version ${a.version}.`),
+    a.presentes ? el("label", "case-a-cocher", [
+      el("input", null, null, { type: "checkbox", checked: !g.garder, disabled: g.en_cours, onchange: e => { g.garder = !e.target.checked; completer_depuis_le_depot(lot, g, false); } }),
+      el("span", null, `Ne pas ajouter les lignes déjà présentes (${formater(a.presentes)})`),
+    ]) : null,
+    a.marches_modifies.length ? el("p", null, `Marchés déjà dans ce dataset, qui reviennent avec des lignes différentes (rectificatif ?), à vérifier pour ne pas les compter deux fois : ${a.marches_modifies.slice(0, 8).join(", ")}${a.marches_modifies.length > 8 ? "..." : ""}`) : null,
+    a.fichiers_deja.length ? el("p", null, `Fichiers déjà dans ce dataset, non repris : ${a.fichiers_deja.join(", ")}`) : null,
+    a.colonnes_nouvelles.length ? el("p", null, `Colonnes nouvelles : ${a.colonnes_nouvelles.join(", ")}`) : null,
+    a.colonnes_absentes.length ? el("p", null, `Colonnes absentes de ces fichiers (elles resteront vides) : ${a.colonnes_absentes.join(", ")}`) : null,
+    a.a_verifier ? [el("p", null, `${compter(a.a_verifier, "case")} à vérifier, par exemple :`), el("ul", "liste-depot", a.exemples.map(x => el("li", null, x)))] : null,
+  ]);
+}
+
+function compter(n, mot) {
+  // ex : compter(2, "fichier") ----> "2 fichiers"
+  return `${formater(n)} ${mot}${n > 1 ? "s" : ""}`;
+}
+
+function detail_du_groupe(g) {
+  // vient de l'exterieur : un groupe rendu par le serveur
+  // determine ici : ses fichiers, les colonnes renommees et les etapes avec leurs cases a verifier
+  return el("details", "detail-spec", [
+    el("summary", null, `Voir les étapes (${g.etapes.length}), les colonnes renommées (${g.renommages.length}) et les fichiers`),
+    g.etapes.length ? el("ol", "etapes", g.etapes.map((phrase, i) => {
+      const exception = g.exceptions.find(x => x.etape === i + 1);
+      return el("li", "numero", [el("span", "rond-etape", String(i + 1)), el("span", null, [
+        phrase,
+        exception ? el("span", "detail", `${compter(exception.nombre, "case")} à vérifier, par exemple :`) : null,
+        exception ? el("ul", "liste-depot", exception.exemples.map(x => el("li", null, x))) : null,
+      ])]);
+    })) : el("p", "note", "Aucune transformation à faire."),
+    g.renommages.length ? [el("h3", "titre-section", "Colonnes renommées"),
+      el("ul", "liste-depot", g.renommages.map(r => el("li", null, `« ${r.de} » devient « ${r.vers} » (${compter(r.fichiers, "fichier")})`)))] : null,
+    el("h3", "titre-section", "Fichiers réunis"),
+    el("ul", "liste-depot", g.fichiers.map(x => el("li", null, x))),
+  ], { open: g.ouvert, ontoggle: e => { g.ouvert = e.target.open; } });
+}
+
+function carte_du_groupe(lot, g) {
+  const titre = `${compter(g.fichiers.length, "feuille")} · ${compter(g.lignes, "ligne")} · ` +
+    (g.a_verifier ? `${compter(g.a_verifier, "case")} à vérifier` : "rien à vérifier");
+  const completer = !g.cree && !!g.cible; // ces lignes vont dans un dataset existant : pas de nom a donner
+  const contenu = [
+    choix_de_destination(g),
+    completer || (g.cree && g.cree.ajoutees) ? null : [
+      el("label", null, "Nom du dataset", { for: `nom-groupe-${g.numero}` }),
+      el("input", "champ-texte", null, { id: `nom-groupe-${g.numero}`, type: "text", value: g.cree ? g.cree.nom : g.nom, autocomplete: "off", disabled: g.en_cours || !!g.cree, oninput: e => { g.nom = e.target.value; } }),
+    ],
+    el("p", "note", titre, { style: "margin:10px 0 0" }),
+    g.remarques.map(r => el("div", "explication", r)),
+    detail_du_groupe(g),
+    g.message ? el("div", "explication", g.message, { role: "alert" }) : null,
+  ];
+  if (g.cree) {
+    const ds = etat.datasets.find(x => x.dataset_id === g.cree.dataset_id);
+    contenu.push(el("p", null, g.cree.ajoutees
+      ? `✓ ${compter(g.cree.ajoutees, "ligne")} ajoutée${g.cree.ajoutees > 1 ? "s" : ""} à « ${g.cree.nom} », version ${g.cree.numero}.`
+      : `✓ Créé : « ${g.cree.nom} », version ${g.cree.numero}.`));
+    if (ds) contenu.push(el("div", "rangee-boutons", el("button", "bouton-second appui", "Interroger ce dataset", { onclick: () => interroger_ce_dataset(ds) })));
+  } else if (completer) {
+    if (g.apercu) contenu.push(apercu_de_l_ajout(lot, g));
+    contenu.push(el("div", "rangee-boutons", g.apercu
+      ? el("button", "bouton-principal appui", g.en_cours ? "Un instant…" : g.apercu.ajoutees ? "Ajouter au dataset" : "Rien à ajouter", { disabled: g.en_cours || !g.apercu.ajoutees, onclick: () => completer_depuis_le_depot(lot, g, true) })
+      : el("button", "bouton-principal appui", g.en_cours ? "Comparaison…" : "Voir ce qui sera ajouté", { disabled: g.en_cours, onclick: () => completer_depuis_le_depot(lot, g, false) })));
+  } else {
+    contenu.push(el("div", "rangee-boutons", el("button", "bouton-principal appui", g.en_cours ? "Création…" : "Accepter et créer", { disabled: g.en_cours, onclick: () => creer_depuis_le_depot(lot, g) })));
+  }
+  return el("div", "carte-produire", contenu);
 }
 
 function dessiner_imports(colonne) {
-  // l'ecran "Apporter mon fichier" : pas encore disponible, on montre le parcours prevu
+  if (!etat.lot) etat.lot = depot_a_reprendre();
+  const lot = etat.lot;
   colonne.appendChild(el("div", "bientot-boite", [
-    el("span", "badge-bientot", "Bientôt disponible"),
-    el("h2", null, "Apportez vos propres données"),
-    el("p", null, "Déposez un tableau ou un PDF. Il est rangé avec son empreinte, puis vous l'interrogez comme les datasets du dépôt."),
+    el("h2", null, "Déposez vos tableaux"),
+    el("p", null, "Choisissez autant de fichiers xlsx ou csv que vous voulez. Les feuilles de même format sont réunies, et vous validez chaque groupe une seule fois."),
   ], { style: "padding-top:18px" }));
-  colonne.appendChild(el("h3", "titre-section", "Le parcours, en trois étapes"));
-  colonne.appendChild(el("ol", "etapes", [
-    ["1", "Déposer le fichier", "Tableau xlsx ou csv, PDF, ou lien vers un fichier public."],
-    ["2", "Compléter la fiche", "Titre, source, période : trois champs, pas plus."],
-    ["3", "L'interroger", "Vous le choisissez, une discussion démarre sur lui seul. Il est marqué « non vérifié »."],
-  ].map(([numero, titre, phrase]) => el("li", "numero", [
-    el("span", "rond-etape", numero),
-    el("span", null, [el("b", null, titre), el("span", "detail", phrase)]),
-  ]))));
-  colonne.appendChild(el("p", "note", "Un fichier importé reste privé et marqué « non vérifié » tant que personne ne l'a contrôlé. La source de chaque réponse le dit.", { style: "margin-top:10px" }));
-  colonne.appendChild(el("div", "boutons-carte", [
-    el("button", "bouton-principal appui", "Choisir un fichier", { onclick: () => ouvrir_feuille("importer", {}) }),
-    el("button", "bouton-second appui", "Me prévenir à l'ouverture", { onclick: () => ouvrir_feuille("bientot", { cle: "veille" }) }),
-  ]));
+
+  if (lot.phase === "envoi" || lot.phase === "analyse" || lot.phase === "reprise") {
+    const texte = lot.phase === "reprise" ? "Reprise de votre dépôt…"
+      : lot.phase === "envoi" ? `Envoi des fichiers : ${lot.fait} sur ${lot.total}`
+      : lot.fait < lot.total ? `Lecture des fichiers : ${lot.fait} sur ${lot.total}` : "Préparation des datasets…";
+    const conseil = lot.phase === "envoi" ? "Gardez cette page ouverte pendant l'envoi."
+      : "Les gros fichiers prennent une à deux minutes. Si la page se recharge, le dépôt sera retrouvé.";
+    colonne.appendChild(el("div", "carte-attente", [
+      dessiner_sceau("", 52, "sombre", "vide", true),
+      el("div", null, [el("div", "titre", texte), el("div", "tirets", [el("i"), el("i"), el("i")]), el("p", "note", conseil, { style: "margin-top:10px" })]),
+    ], { role: "status", style: "margin-top:16px" }));
+    return;
+  }
+
+  // le champ de fichiers est cache : c'est le bouton qui l'ouvre
+  const champ = el("input", null, null, { type: "file", multiple: true, accept: ".xlsx,.csv", id: "champ-fichiers", hidden: true,
+    onchange: e => { const fichiers = Array.from(e.target.files); if (fichiers.length) deposer_les_fichiers(fichiers); } });
+  colonne.appendChild(champ);
+  colonne.appendChild(el("div", "boutons-carte", el("button", lot.phase === "choix" ? "bouton-principal appui" : "bouton-second appui",
+    lot.phase === "choix" ? "Choisir des fichiers" : "Faire un autre dépôt", { onclick: () => champ.click() })));
+
+  if (lot.phase === "choix") {
+    colonne.appendChild(el("p", "note", "Rien n'est enregistré dans le dépôt tant que vous n'avez pas accepté. Vos fichiers d'origine ne sont jamais modifiés.", { style: "margin-top:14px" }));
+    return;
+  }
+  if (lot.phase === "echec") {
+    colonne.appendChild(el("div", "explication", lot.message, { role: "alert" }));
+    return;
+  }
+
+  if (lot.refuses.length) {
+    colonne.appendChild(el("h3", "titre-section", "Fichiers non pris"));
+    colonne.appendChild(el("ul", "liste-depot", lot.refuses.map(r => el("li", null, `${r.fichier} : ${r.raison}`))));
+  }
+  if (!lot.groupes.length) {
+    colonne.appendChild(el("p", "note", "Aucune donnée trouvée dans ces fichiers.", { style: "margin-top:14px" }));
+    return;
+  }
+  colonne.appendChild(el("div", "carte-produire", [
+    el("label", null, lot.groupes.some(g => g.compatibles && g.compatibles.length) ? "Qui publie ces fichiers ? (pour un nouveau dataset)" : "Qui publie ces fichiers ?", { for: "source-depot" }),
+    el("input", "champ-texte", null, { id: "source-depot", type: "text", value: lot.source, placeholder: "Ex : DGCMEF", autocomplete: "off", oninput: e => { lot.source = e.target.value; memoriser_le_depot(lot); } }),
+    el("label", null, "Période (facultatif)", { for: "periode-depot", style: "margin-top:14px" }),
+    el("input", "champ-texte", null, { id: "periode-depot", type: "text", value: lot.periode, placeholder: "Ex : 2025", autocomplete: "off", oninput: e => { lot.periode = e.target.value; lot.groupes.forEach(g => { g.apercu = null; }); memoriser_le_depot(lot); } }),
+  ], { style: "margin-top:16px" }));
+  colonne.appendChild(el("h3", "titre-section", `${compter(lot.groupes.length, "dataset")} à valider`));
+  colonne.appendChild(el("div", null, lot.groupes.map(g => carte_du_groupe(lot, g))));
 }
 
 function dessiner_echange(discussion, m) {
@@ -1230,7 +1523,7 @@ function carte_calme(m) {
       el("div", "suggestions", [EXEMPLES[0], EXEMPLES[1]].map(q => el("button", "exemple petit appui", q, { onclick: () => poser(q) }))),
       el("div", "boutons-carte", [
         el("button", "bouton-second appui", "Voir les données disponibles", { onclick: () => changer_onglet("depot") }),
-        el("button", "bouton-second appui", ["Apporter mon fichier", el("span", "badge-bientot", "Bientôt")], { onclick: () => changer_onglet("imports") }),
+        el("button", "bouton-second appui", "Apporter mes fichiers", { onclick: () => changer_onglet("imports") }),
       ]),
     ]),
   ]);
@@ -1238,7 +1531,7 @@ function carte_calme(m) {
 
 function ce_qui_manque(m) {
   // vient de l'exterieur : le message refuse ou a preciser. determine ici : une phrase qui dit quoi faire
-  if (m.code === "question_refusee") return "Une explication demande de comprendre pourquoi. Aujourd'hui, je sais compter des lignes, les regrouper et les classer.";
+  if (m.code === "question_refusee") return "Une explication demande de comprendre pourquoi. Aujourd'hui, je sais compter, classer, comparer des périodes, répartir en pourcentages, repérer des valeurs inhabituelles et décrire un jeu de données.";
   if (String(m.reponse || "").toLowerCase().includes("colonne")) return "Cette colonne n'existe pas dans ce dataset. Choisissez un autre dataset dans « Données interrogées », ou posez une autre question.";
   return "Dites ce que vous voulez compter et, si possible, par quoi le regrouper. Exemple : le nombre de marchés par type de marché.";
 }
@@ -1290,6 +1583,18 @@ function legende_chiffre(spec) {
   return spec.metric ? "valeurs renseignées" : "lignes";
 }
 
+function phrase_couverture(c) {
+  // vient de l'exterieur : la colonne calculee, les lignes comptees et les lignes sans valeur (comptees par le serveur)
+  // determine ici : la phrase affichee sous le chiffre, ex : "Calculé sur 753 lignes. 24 903 lignes sans valeur..."
+  // comparaison : les lignes sans date ne peuvent aller dans aucune période
+  const sans_date = c.sans_date ? ` ${compter(c.sans_date, "ligne")} sans date ${c.sans_date > 1 ? "ne sont pas comptées" : "n'est pas comptée"}.` : "";
+  if (!c.comptees && !c.sans_valeur) return "Aucune ligne ne correspond : rien à calculer." + sans_date;
+  const debut = c.comptees ? `Calculé sur ${compter(c.comptees, "ligne")}.` : "Aucune valeur à calculer.";
+  if (!c.sans_valeur) return debut + sans_date;
+  const reste = c.sans_valeur > 1 ? "ne sont pas comptées" : "n'est pas comptée";
+  return `${debut} ${compter(c.sans_valeur, "ligne")} sans valeur dans « ${c.colonne} » ${reste}.` + sans_date;
+}
+
 function carte_reussite(m) {
   // vient de l'exterieur : le message, avec ce que le backend a rendu (reponse, spec, provenance, resultat)
   // determine ici : la carte "papier" : phrase, chiffres, bloc source, actions
@@ -1297,13 +1602,23 @@ function carte_reussite(m) {
   const carte = el("article", "papier sur-papier");
   carte.appendChild(el("p", "phrase-reponse", m.reponse));
 
-  if (!r.calcule) { // le backend ne sait pas encore faire ce calcul : on le dit, on n'invente aucun chiffre
+  if (!r.calcule) { // le calcul n'a pas abouti : on le dit, on n'invente aucun chiffre
     carte.appendChild(el("div", "sans-calcul", [el("b", null, "Pas de chiffre pour l'instant"), el("span", null, en_phrase(r.raison))]));
+  } else if (r.description) {
+    carte.appendChild(dessiner_description(m));
+  } else if (r.inhabituelles) {
+    carte.appendChild(dessiner_inhabituelles(m));
+  } else if (r.comparaison) {
+    carte.appendChild(dessiner_comparaison(m));
   } else if (!m.spec.group_by.length || !r.lignes || r.lignes.length === 0) {
-    carte.appendChild(el("div", "gros-chiffre", [ecrire_chiffre(r.valeur_calculee), el("small", null, legende_chiffre(m.spec))]));
+    const chiffre = ecrire_chiffre(r.valeur_calculee);
+    // --caracteres : le CSS reduit la taille quand le chiffre est long, sinon un gros total sort de la carte sur telephone
+    carte.appendChild(el("div", "gros-chiffre", [el("span", "valeur", chiffre, { style: "--caracteres:" + String(chiffre).length }), " ", el("small", null, legende_chiffre(m.spec))]));
   } else {
     carte.appendChild(dessiner_barres(m));
   }
+  // les anciennes discussions gardees dans le navigateur n'ont pas "couverture" : rien n'est affiche
+  if (r.calcule && r.couverture) carte.appendChild(el("p", "couverture" + (r.couverture.sans_valeur ? " incomplete" : ""), phrase_couverture(r.couverture)));
 
   carte.appendChild(comment_cest_calcule(m, p, r));
 
@@ -1311,7 +1626,8 @@ function carte_reussite(m) {
 
   carte.appendChild(el("div", "actions", [
     el("button", "action appui", "Copier la citation", { onclick: () => p && copier_citation(ecrire_citation(p)) }),
-    el("button", "action appui", ["Exporter", el("span", "badge-papier", "Bientôt")], { onclick: () => ouvrir_feuille("bientot", { cle: "exporter" }) }),
+    // on exporte la version qui a servi à cette réponse, pas forcément la dernière
+    el("button", "action appui", "Exporter les données", { onclick: e => p && exporter_le_dataset(m.spec.dataset_id, p.version, e.currentTarget) }),
   ]));
   return carte;
 }
@@ -1319,7 +1635,8 @@ function carte_reussite(m) {
 function bloc_source(m, p, frais) {
   // vient de l'exterieur : le message, sa provenance (celle du backend) et si la reponse vient d'arriver
   // determine ici : le bloc "Source" : le cachet, "Fichier verifie" et les six informations
-  const infos = [["Source", p.source], ["Dataset", p.dataset], ["Version", p.version], ["Période", p.periode], ["Fichier", p.fichier], ["Feuille", p.feuille]]
+  const infos = [["Source", p.source], ["Dataset", p.dataset], ["Version", p.version], ["Période", p.periode], ["Fichier", p.fichier], ["Feuille", p.feuille],
+    ["Licence", p.licence], ["Déposé le", p.depose_le], ["Fiabilité", p.fiabilite]]
     .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
   return el("div", "bloc-source", [
     el("div", "source-entete", [
@@ -1343,7 +1660,7 @@ function comment_cest_calcule(m, p, r) {
     ["Dataset choisi", nom_du_dataset, ""],
     ["Demande validée", "Le serveur vérifie la demande avant de l'exécuter.", ""],
     r.calcule ? ["Calcul fait par le serveur", "Le chiffre vient des lignes du fichier" + (p && p.fichier ? " " + p.fichier : "") + ".", ""]
-      : ["Calcul pas encore pris en charge", "Ce calcul n'est pas encore pris en charge.", "plus-tard"],
+      : ["Calcul non effectué", en_phrase(r.raison), "plus-tard"],
   ];
   const boite = el("details", "comment", [
     el("summary", null, [el("span", "fleche", icone("chevron", 18)), "Comment c'est calculé"]),
@@ -1359,27 +1676,170 @@ function comment_cest_calcule(m, p, r) {
 }
 
 function dessiner_barres(m) {
-  // vient de l'exterieur : le message. Les lignes sont deja comptees et triees par le backend
+  // vient de l'exterieur : le message. Les lignes sont deja calculees et triees par le backend
   // determine ici : une barre par ligne, la plus grande pleine. Au-dela de 10 lignes, un bouton pour voir les autres
   const lignes = m.resultat.lignes;
-  const maximum = lignes.reduce((plus_grand, l) => Math.max(plus_grand, l.nombre), 1);
+  // ?? : les anciennes discussions gardees dans le navigateur n'ont que "nombre"
+  const lire_valeur = l => l.valeur_calculee ?? l.nombre;
+  // une barre n'a de sens que pour un nombre : le minimum ou le maximum d'une date est un texte, on l'affiche sans barre
+  // l.vide : une periode sans aucune ligne, elle reste a sa place dans une evolution
+  const des_nombres = lignes.every(l => l.vide || typeof lire_valeur(l) === "number");
+  const maximum = des_nombres ? lignes.reduce((plus_grand, l) => Math.max(plus_grand, Math.abs(lire_valeur(l))), 0) : 0;
   const visibles = m.tout_voir ? lignes : lignes.slice(0, MESSAGES_PAR_PAGE);
   const liste = el("ul", "barres");
   visibles.forEach((l, i) => {
-    const nom = m.spec.group_by.map(colonne => l[colonne]).join(" · ");
-    const remplie = el("i");
-    remplie.style.width = Math.max(4, Math.round(l.nombre / maximum * 100)) + "%";
-    remplie.style.animationDelay = Math.min(i * 90, 700) + "ms";
+    const nom = nom_du_groupe(m, l);
+    const valeur = lire_valeur(l);
+    // repartition : la barre montre la part dans le total, ex : "26,3 % · 45"
+    const part = l.part !== undefined;
+    const ecrit = l.vide ? "aucune ligne" : part ? `${formater(l.part)} % · ${ecrire_chiffre(valeur)}` : ecrire_chiffre(valeur);
+    let piste = null;
+    if (des_nombres) {
+      const remplie = el("i");
+      const longueur = part ? l.part : Math.abs(valeur) / (maximum || 1) * 100; // || 1 : pas de division par zero
+      remplie.style.width = l.vide ? "0" : Math.max(4, Math.round(longueur)) + "%";
+      remplie.style.animationDelay = Math.min(i * 90, 700) + "ms";
+      piste = el("div", "barre-piste", remplie);
+    }
     liste.appendChild(el("li", null, [
-      el("div", "barre-ligne", [el("span", null, nom), el("span", "barre-valeur", formater(l.nombre))]),
-      el("div", "barre-piste", remplie),
+      el("div", "barre-ligne", [el("span", null, nom), el("span", "barre-valeur", ecrit)]),
+      piste,
+      l.base_faible ? el("span", "detail-barre", `base faible : ${compter(l.nombre, "ligne")}`) : null,
     ]));
   });
   const reste = lignes.length - visibles.length;
   const boite = el("div", null, liste);
   if (reste > 0) {
-    boite.appendChild(el("div", "plus-de-lignes", el("button", "action appui", `Voir les ${formater(reste)} autres lignes`, { onclick: () => { m.tout_voir = true; dessiner_principal(); } })));
+    boite.appendChild(bouton_voir_plus(m, reste, "lignes"));
   }
+  const r = m.resultat, remarques = [];
+  if (r.reste) remarques.push(`${r.reste.groupes > 1 ? `Les ${formater(r.reste.groupes)} autres groupes` : "L'autre groupe"} : ${formater(r.reste.part)} % du total.`);
+  if (r.periodes_vides) {
+    remarques.push(r.periodes_vides.affichees
+      ? "« Aucune ligne » : rien dans ces données pour cette période, ce qui ne veut pas dire qu'il ne s'est rien passé."
+      : `Des dates très éloignées : ${formater(r.periodes_vides.nombre)} périodes sans ligne ne sont pas affichées.`);
+  }
+  if (lignes.some(l => l.base_faible)) remarques.push("« Base faible » : une moyenne sur moins de 5 lignes est à prendre avec prudence.");
+  for (const remarque of remarques) boite.appendChild(el("p", "couverture", remarque));
+  return boite;
+}
+
+function nom_du_groupe(m, ligne) {
+  // ?? : les anciennes discussions gardees dans le navigateur n'ont pas "libelle"
+  return ligne.libelle ?? m.spec.group_by.map(colonne => ligne[colonne]).join(" · ");
+}
+
+function bouton_voir_plus(m, reste, mot) {
+  return el("div", "plus-de-lignes", el("button", "action appui", `Voir les ${formater(reste)} autres ${mot}`, { onclick: () => { m.tout_voir = true; dessiner_principal(); } }));
+}
+
+function raccourci(texte) {
+  // ex : un objet de marche de 300 caracteres est coupe, pour que la carte reste lisible
+  const t = String(texte);
+  return t.length > 60 ? t.slice(0, 57) + "…" : t;
+}
+
+function resume_de_colonne(c) {
+  // vient de l'exterieur : une colonne decrite par le serveur
+  // determine ici : la phrase qui resume ses valeurs
+  if (!c.remplies) return "Aucune valeur.";
+  if (c.type === "numerique") return `De ${formater(c.de)} à ${formater(c.a)}.`;
+  if (c.type === "date") {
+    const annees = c.annees.length > 10 ? `${formater(c.annees.length)} années différentes` : `${c.annees.length > 1 ? "années" : "année"} ${c.annees.join(", ")}`;
+    return `Du ${c.de} au ${c.a} (${annees}).`;
+  }
+  if (c.differentes === c.remplies) return `${formater(c.remplies)} valeurs, toutes différentes.`;
+  const frequentes = c.frequentes.map(f => `${raccourci(f.valeur)} (${formater(f.nombre)})`).join(" · ");
+  return c.differentes === 1 ? `Une seule valeur : ${frequentes}.` : `${formater(c.differentes)} valeurs différentes. Les plus fréquentes : ${frequentes}.`;
+}
+
+function dessiner_description(m) {
+  // vient de l'exterieur : le message. Tout est deja compte par le serveur
+  // determine ici : le nombre de lignes en gros, puis une ligne par colonne
+  const d = m.resultat.description;
+  const boite = el("div", "description");
+  const chiffre = formater(d.lignes);
+  boite.appendChild(el("div", "gros-chiffre", [el("span", "valeur", chiffre, { style: "--caracteres:" + chiffre.length }), " ", el("small", null, `${d.lignes > 1 ? "lignes" : "ligne"}, ${compter(d.colonnes.length, "colonne")}${d.fichiers ? `, venues de ${compter(d.fichiers, "fichier")}` : ""}`)]));
+  const visibles = m.tout_voir ? d.colonnes : d.colonnes.slice(0, MESSAGES_PAR_PAGE);
+  boite.appendChild(el("ul", "barres", visibles.map(c => el("li", null, [
+    el("div", "barre-ligne", [el("b", null, c.nom), el("span", "note", c.vides ? `${formater(c.remplies)} sur ${formater(c.remplies + c.vides)}` : "complète")]),
+    el("span", "detail-barre", resume_de_colonne(c)),
+  ]))));
+  if (d.colonnes.length > visibles.length) boite.appendChild(bouton_voir_plus(m, d.colonnes.length - visibles.length, "colonnes"));
+  return boite;
+}
+
+function dessiner_inhabituelles(m) {
+  // vient de l'exterieur : le message. Le serveur a deja choisi les lignes et calcule les seuils
+  // determine ici : combien il y en a, puis chaque valeur avec l'endroit ou la verifier
+  const b = m.resultat.inhabituelles, lignes = m.resultat.lignes;
+  const boite = el("div", "inhabituelles");
+  const chiffre = formater(b.nombre);
+  boite.appendChild(el("div", "gros-chiffre", [el("span", "valeur", chiffre, { style: "--caracteres:" + chiffre.length }), " ", el("small", null, `${b.nombre > 1 ? "valeurs inhabituelles" : "valeur inhabituelle"} dans « ${b.colonne} »`)]));
+  if (!b.nombre) {
+    boite.appendChild(el("p", "detail-comparaison", "Aucune valeur ne sort du lot."));
+    return boite;
+  }
+  const limites = [];
+  if (lignes.some(l => l.sens === "haut")) limites.push(`au-dessus de ${formater(b.seuil_haut)}`);
+  if (lignes.some(l => l.sens === "bas")) limites.push(`en dessous de ${formater(b.seuil_bas)}`);
+  boite.appendChild(el("p", "detail-comparaison", `Loin des autres : ${limites.join(" ou ")}.`));
+  const visibles = m.tout_voir ? lignes : lignes.slice(0, MESSAGES_PAR_PAGE);
+  boite.appendChild(el("ul", "barres", visibles.map(l => el("li", null, [
+    el("div", "barre-ligne", [el("span", null, l.libelle.split(" · ").map(raccourci).join(" · ")), el("span", "barre-valeur", formater(l.valeur_calculee))]),
+    el("span", "detail-barre", l.origine),
+  ]))));
+  if (lignes.length > visibles.length) boite.appendChild(bouton_voir_plus(m, lignes.length - visibles.length, "lignes"));
+  if (b.nombre > lignes.length) boite.appendChild(el("p", "couverture", `${formater(lignes.length)} affichées sur ${formater(b.nombre)}.`));
+  boite.appendChild(el("p", "couverture", "Inhabituel ne veut pas dire faux : vérifiez dans le fichier d'origine avant de publier."));
+  return boite;
+}
+
+function avec_signe(nombre) {
+  // ex : 33 ----> "+33", -4 ----> "-4", 0 ----> "0"
+  return (nombre > 0 ? "+" : "") + formater(nombre);
+}
+
+function dessiner_comparaison(m) {
+  // vient de l'exterieur : le message. L'avant, l'apres et l'ecart sont deja calcules par le serveur
+  // determine ici : le total en gros, puis une barre par groupe (les hausses et les baisses n'ont pas la meme couleur)
+  const c = m.resultat.comparaison, t = c.total, en_pourcentage = c.mesure === "percentage";
+  const boite = el("div", "comparaison");
+  const face_a_face = l => `${c.de} : ${l.avant === null ? "aucune valeur" : formater(l.avant)} → ${c.a} : ${l.apres === null ? "aucune valeur" : formater(l.apres)}`;
+  // l'autre mesure, entre parentheses : le pourcentage quand on montre l'ecart, et l'inverse
+  const l_autre = l => en_pourcentage ? (l.ecart === null ? "" : ` (${avec_signe(l.ecart)})`) : (l.pourcentage === null ? "" : ` (${avec_signe(l.pourcentage)} %)`);
+  const sujet = m.spec.metric ? legende_chiffre(m.spec) : "nombre de lignes";
+
+  if (!m.spec.group_by.length) {
+    const chiffre = avec_signe(t.valeur_calculee) + (en_pourcentage ? " %" : "");
+    boite.appendChild(el("div", "gros-chiffre", [el("span", "valeur", chiffre, { style: "--caracteres:" + chiffre.length }), " ", el("small", null, `${sujet}, ${c.de} → ${c.a}`)]));
+    boite.appendChild(el("p", "detail-comparaison", face_a_face(t) + l_autre(t)));
+  } else {
+    boite.appendChild(el("p", "detail-comparaison", `Au total, ${sujet} : ${face_a_face(t)}${l_autre(t)}`));
+    const lignes = m.resultat.lignes;
+    const maximum = lignes.reduce((grand, l) => Math.max(grand, Math.abs(l.valeur_calculee)), 0);
+    const visibles = m.tout_voir ? lignes : lignes.slice(0, MESSAGES_PAR_PAGE);
+    boite.appendChild(el("ul", "barres", visibles.map((l, i) => {
+      const remplie = el("i");
+      remplie.style.width = Math.max(4, Math.round(Math.abs(l.valeur_calculee) / (maximum || 1) * 100)) + "%";
+      remplie.style.animationDelay = Math.min(i * 90, 700) + "ms";
+      return el("li", l.valeur_calculee < 0 ? "baisse" : null, [
+        el("div", "barre-ligne", [el("span", null, nom_du_groupe(m, l)),
+          el("span", "barre-valeur", avec_signe(l.valeur_calculee) + (en_pourcentage ? " %" : ""))]),
+        el("div", "barre-piste", remplie),
+        el("span", "detail-barre", face_a_face(l) + (l.base_faible ? " · base faible" : "")),
+      ]);
+    })));
+    if (lignes.length > visibles.length) {
+      boite.appendChild(el("div", "plus-de-lignes", el("button", "action appui", `Voir les ${formater(lignes.length - visibles.length)} autres lignes`, { onclick: () => { m.tout_voir = true; dessiner_principal(); } })));
+    }
+  }
+  // ce que le classement ne montre pas, et ce qui est fragile
+  const remarques = [];
+  if (c.sans_pourcentage) remarques.push(`${compter(c.sans_pourcentage, "groupe")} à 0 en ${c.de} : pas de pourcentage possible, hors du classement.`);
+  if (c.incomplets) remarques.push(`${compter(c.incomplets, "groupe")} sans valeur dans une des deux périodes : hors du classement.`);
+  if (t.base_faible || m.resultat.lignes.some(l => l.base_faible)) remarques.push("« Base faible » : moins de 5 lignes dans une des deux périodes, à prendre avec prudence.");
+  for (const remarque of remarques) boite.appendChild(el("p", "couverture", remarque));
   return boite;
 }
 
@@ -1407,6 +1867,7 @@ function dessiner_depot(colonne) {
     for (const d of etat.datasets) colonne.appendChild(ligne_dataset(d, null));
   } else if (etat.segment_depot === "documents") {
     if (nc === 0) colonne.appendChild(el("p", "vide-depot", "Aucun document dans le dépôt pour l'instant. Les PDF déposés apparaîtront ici, avec leurs passages."));
+    else colonne.appendChild(el("button", "bouton-principal appui", "Poser une question aux documents", { onclick: () => ouvrir_question_documents(null), style: "align-self:flex-start;margin-bottom:12px" }));
     for (const d of etat.documents) {
       colonne.appendChild(el("button", "ligne-depot appui", [
         dessiner_sceau("", 52, "sombre", "vide", false),
@@ -1490,6 +1951,574 @@ function fermer_menu() {
 }
 
 /* =====================================================================
+   le constructeur : ecrire une phrase, relire les etapes, accepter
+   ===================================================================== */
+// choix metier : 10 cases a verifier montrees a l'ecran, les autres restent dans le journal
+const CASES_AFFICHEES = 10;
+
+function ouvrir_constructeur(ds) {
+  // vient de l'exterieur : le dataset choisi (rendu par GET /datasets)
+  // choix metier : le nom propose pour le nouveau dataset est "<nom> nettoyé", le journaliste peut le changer
+  ouvrir_feuille("constructeur", { id: ds.dataset_id, phrase: "", nom: `${ds.dataset} nettoyé`, en_cours: "", message: "", proposition: null, resultat: null });
+}
+
+let mot_de_passe = ""; // tape par le responsable quand le serveur le demande
+let attente_mot_de_passe = null; // une seule fenetre a la fois, meme si plusieurs requetes sont refusees
+try { mot_de_passe = sessionStorage.getItem(CLE_MOT) || ""; } catch (erreur) { /* il sera redemande */ }
+
+function demander_mot_de_passe(raison) {
+  // vient de l'exterieur : la raison donnee par le serveur (ex : "mot de passe refusé")
+  // determine ici : le mot de passe tape, ou null si le responsable annule
+  if (attente_mot_de_passe) return attente_mot_de_passe;
+  attente_mot_de_passe = new Promise(repondre => {
+    const champ = el("input", "champ-texte", null, { id: "champ-mot-de-passe", type: "password", autocomplete: "current-password" });
+    // <dialog> : la fenetre du navigateur, elle passe au-dessus du reste et se ferme avec Echap
+    const fenetre = el("dialog", "demande", el("form", null, [
+      el("label", null, majuscule(raison), { for: "champ-mot-de-passe" }),
+      champ,
+      el("div", "rangee-boutons", [
+        el("button", "bouton-principal appui", "Continuer", { type: "submit", value: "oui" }),
+        el("button", "bouton-second appui", "Annuler", { type: "button", onclick: () => fenetre.close() }),
+      ]),
+    ], { method: "dialog" }));
+    fenetre.addEventListener("close", () => {
+      const saisi = fenetre.returnValue === "oui" ? champ.value : null;
+      fenetre.remove();
+      attente_mot_de_passe = null;
+      repondre(saisi);
+    });
+    document.querySelector(".appli").appendChild(fenetre);
+    fenetre.showModal();
+  });
+  return attente_mot_de_passe;
+}
+
+async function appeler_le_serveur(adresse, options) {
+  // vient de l'exterieur : l'adresse d'une route et les reglages de fetch (rien = une simple lecture)
+  // determine ici : la reponse du backend, toujours avec un "code"
+  const panne = { code: "indisponible", message: "le serveur ne répond pas, réessayez" };
+  for (;;) {
+    const envoye = mot_de_passe;
+    // encodeURIComponent : un en-tete n'accepte pas les accents
+    const reglages = envoye ? { ...options, headers: { ...(options && options.headers), "X-Mot-De-Passe": encodeURIComponent(envoye) } } : options;
+    let contenu;
+    try {
+      contenu = await (await fetch(adresse, reglages)).json();
+    } catch (erreur) {
+      return panne;
+    }
+    if (!contenu || !contenu.code) return panne;
+    if (contenu.code !== "mot_de_passe") return contenu;
+    if (envoye !== mot_de_passe) continue; // une autre requete vient de le faire saisir : on reessaie
+    const saisi = await demander_mot_de_passe(contenu.message);
+    if (saisi === null) return contenu;
+    mot_de_passe = saisi;
+    try { sessionStorage.setItem(CLE_MOT, saisi); } catch (erreur) { /* garde en memoire seulement */ }
+  }
+}
+
+function envoyer_au_serveur(adresse, corps) {
+  // vient de l'exterieur : l'adresse d'une route et ce qu'on lui envoie (ex : "/datasets/proposer")
+  return appeler_le_serveur(adresse, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+}
+
+function redessiner_la_feuille(feuille) {
+  // vient de l'exterieur : la feuille qui attendait une reponse. Si elle a ete fermee entre temps, on ne fait rien
+  if (etat.feuille !== feuille) return;
+  const avant = document.querySelector(".feuille");
+  const hauteur = avant ? avant.scrollTop : 0;
+  dessiner_feuille();
+  document.querySelector(".feuille").scrollTop = hauteur; // on reste au meme endroit dans la feuille
+}
+
+async function proposer_etapes(f) {
+  // vient de l'exterieur : la feuille, avec la phrase du journaliste
+  // determine ici : les etapes proposees ou un message. Rien n'est modifie
+  const d = f.donnees;
+  if (d.en_cours || !d.phrase.trim()) return;
+  d.en_cours = "proposition"; d.message = ""; d.proposition = null;
+  redessiner_la_feuille(f);
+  const contenu = await envoyer_au_serveur("/datasets/proposer", { dataset_id: d.id, phrase: d.phrase.trim() });
+  d.en_cours = "";
+  if (contenu.code === "succes") d.proposition = contenu;
+  else d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+async function creer_dataset(f) {
+  // vient de l'exterieur : la feuille, avec les etapes acceptees et le nom
+  // determine ici : le nouveau dataset, ou le message qui dit pourquoi il n'est pas cree
+  const d = f.donnees;
+  if (d.en_cours || !d.proposition) return;
+  d.en_cours = "creation"; d.message = "";
+  redessiner_la_feuille(f);
+  const contenu = await envoyer_au_serveur("/datasets/construire", { nom: d.nom.trim(), demande: d.proposition.demande });
+  d.en_cours = "";
+  if (contenu.code === "succes") {
+    d.resultat = contenu;
+    await charger_datasets(); // la liste contient maintenant le nouveau dataset
+    dessiner_principal();
+    if (etat.feuille !== f) toast("Nouveau dataset créé");
+  } else d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+function feuille_constructeur(f) {
+  // vient de l'exterieur : la feuille { id, phrase, nom, en_cours, message, proposition, resultat }
+  // determine ici : son titre et son contenu : d'abord la phrase, puis les etapes, puis le resultat
+  const d = f.donnees, titre = "Transformer ce dataset";
+  const ds = etat.datasets.find(x => x.dataset_id === d.id);
+  if (!ds) return { titre: titre, contenu: [entete_feuille(titre)] };
+
+  if (d.resultat) {
+    const r = d.resultat, n = r.nombre_problemes;
+    const nouveau = etat.datasets.find(x => x.dataset_id === r.dataset_id);
+    return { titre: titre, contenu: [
+      entete_feuille("Dataset créé"),
+      el("p", null, `« ${d.nom.trim()} » : ${formater(r.lignes)} lignes, version ${r.numero}.`),
+      // sans numero de ligne, ce sont des informations (lignes retirees...), pas des cases a verifier
+      el("p", "note", !n ? "Aucune case à vérifier." : r.problemes.every(p => p.ligne === null) ? "À savoir :" : `${formater(n)} point${n > 1 ? "s" : ""} à vérifier :`),
+      el("ul", null, r.problemes.slice(0, CASES_AFFICHEES).map(p =>
+        el("li", "note", (p.ligne === null ? "" : `Ligne ${p.ligne} : `) + p.message))),
+      n > CASES_AFFICHEES ? el("p", "note", `… et ${formater(n - CASES_AFFICHEES)} autres, gardées dans le journal.`) : null,
+      nouveau ? el("div", "rangee-boutons", el("button", "bouton-principal appui", "Interroger ce nouveau dataset", { onclick: () => interroger_ce_dataset(nouveau) })) : null,
+    ] };
+  }
+
+  const attente = d.en_cours !== "";
+  const champ = el("input", "champ-texte", null, {
+    id: "phrase-constructeur", type: "text", value: d.phrase, maxlength: String(LONGUEUR_MAX_QUESTION), autocomplete: "off",
+    placeholder: "Ex : mets les délais en jours et en nombres", "data-premier": true, disabled: attente,
+    onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); proposer_etapes(f); } },
+    // choix metier : si la phrase change, les etapes deja proposees sont jetees (on n'accepte que ce qui correspond a la phrase)
+    oninput: e => { d.phrase = e.target.value; d.proposition = null; d.message = ""; document.querySelectorAll(".suite-constructeur").forEach(x => x.remove()); },
+  });
+  const contenu = [
+    entete_feuille(titre, false),
+    el("p", "note", ds.dataset),
+    el("label", null, "Que voulez-vous changer ?", { for: "phrase-constructeur" }),
+    champ,
+    el("p", "note", "Possible : convertir des unités, passer en nombres ou en dates, couper ou renommer une colonne, garder des colonnes, filtrer des lignes, retirer les doublons, remplacer des codes, signaler les valeurs inhabituelles, réunir deux datasets."),
+    el("div", "rangee-boutons", el("button", "bouton-second appui", d.en_cours === "proposition" ? "Le modèle réfléchit…" : "Proposer les étapes", { disabled: attente, onclick: () => proposer_etapes(f) })),
+    d.message ? el("div", "explication suite-constructeur", d.message, { role: "alert" }) : null,
+  ];
+
+  if (d.proposition) {
+    contenu.push(el("div", "suite-constructeur", [
+      el("p", "note", "Voici ce qui sera fait. Rien n'est modifié tant que vous n'avez pas accepté.", { style: "margin:14px 0 6px" }),
+      el("ol", "etapes", d.proposition.etapes.map((phrase, i) => el("li", "numero", [el("span", "rond-etape", String(i + 1)), el("span", null, phrase)]))),
+      // choix metier : quand des lignes vont partir, on le dit avant d'accepter
+      d.proposition.lignes_apres === undefined ? null : el("p", "explication", `Il restera ${formater(d.proposition.lignes_apres)} ligne${d.proposition.lignes_apres > 1 ? "s" : ""} sur ${formater(d.proposition.lignes_avant)}.`),
+      el("label", null, "Nom du nouveau dataset", { for: "nom-constructeur" }),
+      el("input", "champ-texte", null, { id: "nom-constructeur", type: "text", value: d.nom, autocomplete: "off", disabled: attente, oninput: e => { d.nom = e.target.value; } }),
+      el("div", "rangee-boutons", el("button", "bouton-principal appui", d.en_cours === "creation" ? "Création…" : "Accepter et créer", { disabled: attente, onclick: () => creer_dataset(f) })),
+    ]));
+  }
+  return { titre: titre, contenu: contenu };
+}
+
+/* la fiche d'un dataset : ce que le responsable écrit en plus des fichiers */
+
+async function ouvrir_fiche(ds) {
+  // vient de l'exterieur : le dataset choisi (rendu par GET /datasets)
+  ouvrir_feuille("fiche", { id: ds.dataset_id, champs: null, en_cours: false, message: "" });
+  const f = etat.feuille;
+  const contenu = await appeler_le_serveur(`/datasets/${ds.dataset_id}/fiche`);
+  if (contenu.code === "succes") f.donnees.champs = contenu;
+  else f.donnees.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+async function enregistrer_la_fiche(f) {
+  const d = f.donnees, c = d.champs;
+  if (d.en_cours || !c) return;
+  d.en_cours = true; d.message = "";
+  redessiner_la_feuille(f);
+  const contenu = await envoyer_au_serveur(`/datasets/${d.id}/fiche`,
+    { description: c.description, lien_origine: c.lien_origine, licence: c.licence, confidentiel: c.confidentiel, retire: c.retire, valide: c.valide, perime: c.perime });
+  d.en_cours = false;
+  if (contenu.code === "succes") {
+    await charger_datasets();
+    dessiner_principal();
+    d.message = "Fiche enregistrée.";
+  } else d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+function feuille_fiche(f) {
+  // vient de l'exterieur : la feuille { id, champs, en_cours, message }
+  const d = f.donnees, c = d.champs, titre = "Fiche du dataset";
+  const ds = etat.datasets.find(x => x.dataset_id === d.id);
+  const message = d.message ? el("div", "explication", d.message, { role: "status" }) : null;
+  if (!ds || !c) return { titre: titre, contenu: [entete_feuille(titre), message || el("p", "note", "Chargement…", { role: "status" })] };
+  const champ = (nom, etiquette, exemple) => [
+    el("label", null, etiquette, { for: "fiche-" + nom }),
+    el("input", "champ-texte", null, { id: "fiche-" + nom, type: "text", value: c[nom], placeholder: exemple, autocomplete: "off", oninput: e => { c[nom] = e.target.value; } }),
+  ];
+  const description = el("textarea", "champ-texte", c.description, { id: "fiche-description", rows: "4", maxlength: "1000",
+    placeholder: "Ce que contient ce dataset, en une ou deux phrases. La recherche s'en sert.", oninput: e => { c.description = e.target.value; } });
+  return { titre: titre, contenu: [
+    entete_feuille(titre),
+    el("p", "note", ds.dataset),
+    el("label", null, "Description", { for: "fiche-description" }),
+    description,
+    champ("lien_origine", "Lien d'origine", "https://…"),
+    champ("licence", "Licence", "Ex : donnée publique"),
+    case_a_cocher(c.confidentiel, "Confidentiel : aucune ligne n'est envoyée aux modèles en ligne", v => { c.confidentiel = v; }, false),
+    case_a_cocher(c.valide, "Validé : relu par l'équipe", v => { c.valide = v; }, false),
+    case_a_cocher(c.perime, "Périmé : une version plus récente existe", v => { c.perime = v; }, false),
+    case_a_cocher(c.retire, "Retiré : ne plus le proposer dans les questions", v => { c.retire = v; }, false),
+    el("div", "rangee-boutons", el("button", "bouton-principal appui", d.en_cours ? "Enregistrement…" : "Enregistrer", { disabled: d.en_cours, onclick: () => enregistrer_la_fiche(f) })),
+    message,
+  ] };
+}
+
+/* poser une question aux PDF : la réponse est montrée avec les passages qui la prouvent */
+
+function ouvrir_question_documents(doc) {
+  // vient de l'exterieur : un document, ou null pour chercher dans tous
+  ouvrir_feuille("question_documents", { doc: doc, question: "", en_cours: false, resultat: null });
+}
+
+async function poser_aux_documents(f) {
+  const d = f.donnees;
+  if (d.en_cours || !d.question.trim()) return;
+  d.en_cours = true; d.resultat = null;
+  redessiner_la_feuille(f);
+  d.resultat = await envoyer_au_serveur("/documents/question", { question: d.question.trim(), document_id: d.doc ? d.doc.document_id : null });
+  d.en_cours = false;
+  redessiner_la_feuille(f);
+}
+
+function passage_de_document(p, numero) {
+  // vient de l'exterieur : un passage (titre, source, page, texte) et son numéro dans la réponse, ou null
+  const doc = etat.documents.find(x => x.document_id === p.document_id);
+  return el("div", "passage", [
+    el("b", null, `${numero ? "[" + numero + "] " : ""}${p.titre}, page ${p.page} · ${p.source}`),
+    el("span", null, numero ? `« ${p.passage} »` : p.texte),
+    doc ? el("button", "lien-retour appui", "Voir la page", { onclick: () => ouvrir_document(doc, p.page) }) : null,
+  ], { style: "display:flex;flex-direction:column" });
+}
+
+function feuille_question_documents(f) {
+  // vient de l'exterieur : la feuille { doc, question, en_cours, resultat }
+  const d = f.donnees, r = d.resultat, titre = d.doc ? "Interroger ce document" : "Interroger les documents";
+  const contenu = [
+    entete_feuille(titre, false),
+    el("p", "note", d.doc ? d.doc.titre : "Tous les documents du dépôt"),
+    el("label", null, "Votre question", { for: "question-documents" }),
+    el("input", "champ-texte", null, { id: "question-documents", type: "text", value: d.question, maxlength: String(LONGUEUR_MAX_QUESTION), autocomplete: "off",
+      placeholder: "Ex : quel est le délai de réception des offres ?", "data-premier": true, disabled: d.en_cours,
+      oninput: e => { d.question = e.target.value; }, onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); poser_aux_documents(f); } } }),
+    el("div", "rangee-boutons", el("button", "bouton-principal appui", d.en_cours ? "Recherche…" : "Chercher la réponse", { disabled: d.en_cours, onclick: () => poser_aux_documents(f) })),
+  ];
+  if (r && r.code === "succes") {
+    contenu.push(el("div", "explication", r.reponse), el("h3", null, "Sources"),
+      el("div", "liste-options", r.citations.map(c => passage_de_document(c, c.numero))),
+      el("p", "note", "Chaque passage cité a été retrouvé mot pour mot dans le document. Lisez-le avant de reprendre la réponse."));
+  } else if (r) {
+    contenu.push(el("div", "explication", majuscule(r.message || "Le serveur a rendu une réponse inattendue"), { role: "alert" }));
+    if (r.passages && r.passages.length) contenu.push(el("h3", null, "Passages les plus proches"), el("div", "liste-options", r.passages.map(p => passage_de_document(p, null))));
+  }
+  if (r && r.methode === "mots") contenu.push(el("p", "note", "Recherche faite par les mots : le modèle de recherche par le sens ne répond pas."));
+  contenu.push(el("p", "note", "Votre question et les passages sont envoyés à des modèles en ligne."));
+  return { titre: titre, contenu: contenu };
+}
+
+/* les tableaux lus dans un PDF : la page à côté de chaque case douteuse, une case à la fois */
+
+async function ouvrir_tableaux(doc) {
+  // vient de l'exterieur : un document rendu par GET /documents
+  ouvrir_feuille("tableaux", { doc: doc, lecture: null, en_cours: true, message: "" });
+  const f = etat.feuille;
+  recevoir_les_tableaux(f, await envoyer_au_serveur(`/documents/${doc.document_id}/tableaux`, {}));
+}
+
+function recevoir_les_tableaux(f, contenu) {
+  f.donnees.en_cours = false;
+  f.donnees.message = contenu.code === "succes" ? "" : majuscule(contenu.message);
+  if (contenu.code === "succes") f.donnees.lecture = contenu;
+  redessiner_la_feuille(f);
+}
+
+async function relire_la_case(f, doute, valeur, semblables = false) {
+  // vient de l'exterieur : la case douteuse, et le texte corrige (null = elle est confirmee telle quelle)
+  if (f.donnees.en_cours) return;
+  f.donnees.en_cours = true;
+  redessiner_la_feuille(f);
+  recevoir_les_tableaux(f, await envoyer_au_serveur(`/documents/${f.donnees.doc.document_id}/tableaux/corriger`,
+    { table: doute.table, numero: doute.numero, colonne: doute.colonne, valeur: valeur, semblables: semblables }));
+}
+
+async function envoyer_les_tableaux(f) {
+  // determine ici : un depot ordinaire, analyse comme un fichier Excel (creer un dataset, ou en completer un)
+  if (f.donnees.en_cours) return;
+  f.donnees.en_cours = true;
+  redessiner_la_feuille(f);
+  const envoi = await envoyer_au_serveur(`/documents/${f.donnees.doc.document_id}/tableaux/envoyer`, {});
+  if (envoi.code !== "succes") { recevoir_les_tableaux(f, envoi); return; }
+  const lot = lot_vide();
+  Object.assign(lot, { id: envoi.lot_id, phase: "analyse", total: 1, envoi_fini: true, source: f.donnees.doc.source, periode: f.donnees.doc.periode || "", refuses_a_l_envoi: [] });
+  etat.lot = lot;
+  memoriser_le_depot(lot);
+  fermer_feuille(false);
+  changer_onglet("imports");
+  const depart = await envoyer_au_serveur(`/lots/${lot.id}/analyser`, {});
+  if (depart.code !== "succes") { echec_du_depot(lot, depart.message); return; }
+  await suivre_le_depot(lot);
+}
+
+function feuille_tableaux(f) {
+  // vient de l'exterieur : la feuille { doc, lecture, en_cours, message }
+  const d = f.donnees, l = d.lecture, titre = "Tableaux du PDF";
+  const message = d.message ? el("div", "explication", d.message, { role: "alert" }) : null;
+  if (!l) return { titre: titre, contenu: [entete_feuille(titre), message || el("p", "note", "Lecture des tableaux…", { role: "status" })] };
+  const contenu = [entete_feuille(titre), el("p", "note", d.doc.titre),
+    el("p", null, `${compter(l.marches, "marché")}, ${compter(l.lignes, "soumissionnaire")}`)];
+  if (l.doutes.length) {
+    const doute = l.doutes[0], ligne = doute.ligne;
+    const page = ligne["Page du PDF"], image = `/documents/${d.doc.document_id}/pages/${page}`;
+    const champ = el("textarea", "champ-texte", ligne[doute.colonne] === null ? "" : String(ligne[doute.colonne]), { id: "case-douteuse", rows: "3", disabled: d.en_cours });
+    contenu.push(
+      el("h3", null, `Reste ${compter(l.reste, "case")} à relire`),
+      el("div", "explication", `${majuscule(doute.raison)} : page ${page}, ${ligne["Soumissionnaires"] || ligne["Autorité contractante"]}${ligne["Numéro du marché"] ? " (" + ligne["Numéro du marché"] + ")" : ""}`),
+      el("a", null, el("img", null, null, { src: image, alt: `Page ${page} du PDF`, style: "width:100%;border-radius:12px;display:block" }), { href: image, target: "_blank", rel: "noopener", "aria-label": `Agrandir la page ${page}`, style: "display:block;margin:12px 0" }),
+      el("p", "note", "Appuyez sur la page pour l'agrandir."),
+      el("label", null, doute.colonne, { for: "case-douteuse" }), champ,
+      el("div", "rangee-boutons", [
+        el("button", "bouton-principal appui", "Enregistrer la correction", { disabled: d.en_cours, onclick: () => relire_la_case(f, doute, champ.value) }),
+        el("button", "bouton-second appui", "Garder tel quel", { disabled: d.en_cours, onclick: () => relire_la_case(f, doute, null) }),
+        doute.semblables > 2 ? el("button", "bouton-second appui", `Garder les ${doute.semblables} semblables de ce marché`, { disabled: d.en_cours, onclick: () => relire_la_case(f, doute, null, true) }) : null,
+      ]));
+  } else {
+    contenu.push(el("p", "note", "Toutes les cases douteuses sont relues. Vérifiez quand même quelques lignes au hasard."),
+      el("div", "rangee-boutons", el("button", "bouton-principal appui", d.en_cours ? "Envoi…" : "Envoyer aux imports", { disabled: d.en_cours, onclick: () => envoyer_les_tableaux(f) })));
+  }
+  contenu.push(message);
+  if (l.remarques.length) contenu.push(el("details", "detail-spec", [el("summary", null, `${compter(l.remarques.length, "remarque")} sur la lecture`), el("ul", null, l.remarques.map(r => el("li", "note", majuscule(r))))]));
+  return { titre: titre, contenu: contenu };
+}
+
+/* déposer un PDF */
+
+async function deposer_le_pdf(f) {
+  const d = f.donnees;
+  if (d.en_cours) return;
+  d.message = !d.fichier ? "Choisissez un fichier PDF." : !d.source.trim() ? "Écrivez qui publie ce document." : "";
+  if (d.message) { redessiner_la_feuille(f); return; }
+  d.en_cours = true;
+  redessiner_la_feuille(f);
+  // encodeURIComponent : un en-tete n'accepte pas les accents
+  const contenu = await appeler_le_serveur("/documents", { method: "POST", body: d.fichier, headers: { "Content-Type": "application/pdf",
+    "X-Nom-Fichier": encodeURIComponent(d.fichier.name), "X-Source": encodeURIComponent(d.source.trim()), "X-Periode": encodeURIComponent(d.periode.trim()) } });
+  d.en_cours = false;
+  if (contenu.code === "succes") {
+    await charger_documents();
+    etat.segment_depot = "documents";
+    dessiner_principal();
+    fermer_feuille(false);
+    toast(`Document ajouté : ${compter(contenu.nombre_pages, "page")}`);
+    return;
+  }
+  d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+function feuille_importer_pdf(f) {
+  // vient de l'exterieur : la feuille { source, periode, fichier, en_cours, message }
+  const d = f.donnees, titre = "Importer un PDF";
+  const champ = (nom, etiquette, exemple) => [
+    el("label", null, etiquette, { for: "pdf-" + nom }),
+    el("input", "champ-texte", null, { id: "pdf-" + nom, type: "text", value: d[nom], placeholder: exemple, autocomplete: "off", disabled: d.en_cours, oninput: e => { d[nom] = e.target.value; } }),
+  ];
+  return { titre: titre, contenu: [
+    entete_feuille(titre),
+    el("p", "note", "Un PDF avec du texte (un scan n'est pas encore lu). Son texte sera envoyé à des modèles en ligne : n'ajoutez rien de confidentiel."),
+    champ("source", "Qui publie ce document ?", "Ex : DGCMEF"),
+    champ("periode", "Période (facultatif)", "Ex : 2024"),
+    el("label", null, "Fichier PDF", { for: "pdf-fichier" }),
+    el("input", "champ-texte", null, { id: "pdf-fichier", type: "file", accept: ".pdf,application/pdf", disabled: d.en_cours, onchange: e => { d.fichier = e.target.files[0] || null; } }),
+    d.fichier ? el("p", "note", "Choisi : " + d.fichier.name) : null,
+    el("div", "rangee-boutons", el("button", "bouton-principal appui", d.en_cours ? "Lecture du PDF…" : "Déposer", { disabled: d.en_cours, onclick: () => deposer_le_pdf(f) })),
+    d.message ? el("div", "explication", d.message, { role: "alert" }) : null,
+  ] };
+}
+
+/* harmoniser les noms : choisir la colonne, voir les écritures d'un même nom, cocher, créer la version suivante */
+
+const NOMS_PAR_PAGE = 20; // choix metier : 20 regroupements à la fois, la suite avec "Voir plus"
+
+async function ouvrir_harmonisation(ds) {
+  // vient de l'exterieur : le dataset choisi (rendu par GET /datasets)
+  ouvrir_feuille("noms", { id: ds.dataset_id, colonnes: null, colonne: "", en_cours: "", message: "", proposition: null,
+    surs: true, acceptes: new Set(), vus_surs: NOMS_PAR_PAGE, vus: NOMS_PAR_PAGE, detail_ouvert: false, resultat: null });
+  const f = etat.feuille;
+  const contenu = await appeler_le_serveur(`/datasets/${ds.dataset_id}/noms`);
+  if (contenu.code === "succes") { f.donnees.colonnes = contenu.colonnes; f.donnees.colonne = contenu.colonnes[0] || ""; }
+  else { f.donnees.colonnes = []; f.donnees.message = majuscule(contenu.message); }
+  redessiner_la_feuille(f);
+}
+
+async function proposer_les_noms(f) {
+  // vient de l'exterieur : la feuille, avec la colonne choisie
+  // determine ici : les regroupements proposés. Rien n'est modifié
+  const d = f.donnees;
+  if (d.en_cours || !d.colonne) return;
+  Object.assign(d, { en_cours: "proposition", message: "", proposition: null, acceptes: new Set(), surs: true, vus_surs: NOMS_PAR_PAGE, vus: NOMS_PAR_PAGE, detail_ouvert: false });
+  redessiner_la_feuille(f);
+  const contenu = await envoyer_au_serveur(`/datasets/${d.id}/noms/proposer`, { colonne: d.colonne });
+  d.en_cours = "";
+  if (contenu.code === "succes") d.proposition = contenu;
+  else d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+async function appliquer_les_noms(f) {
+  // vient de l'exterieur : la feuille, avec ce que le journaliste a coché
+  const d = f.donnees, p = d.proposition;
+  if (d.en_cours || !p) return;
+  d.en_cours = "creation"; d.message = "";
+  redessiner_la_feuille(f);
+  const contenu = await envoyer_au_serveur(`/datasets/${d.id}/noms/appliquer`,
+    { colonne: p.colonne, version_vue: p.version_vue, surs: d.surs, acceptes: [...d.acceptes] });
+  d.en_cours = "";
+  if (contenu.code === "succes") {
+    d.resultat = contenu;
+    delete etat.empreintes[d.id]; // l'empreinte affichée était celle de l'ancienne version
+    await charger_datasets();
+    dessiner_principal();
+    if (etat.feuille !== f) toast("Nouvelle version créée");
+  } else d.message = majuscule(contenu.message);
+  redessiner_la_feuille(f);
+}
+
+function texte_du_bouton_noms(d) {
+  // determine ici : ce que le bouton va faire, ex : "Appliquer les corrections (+ 3 proches)"
+  if (d.en_cours === "creation") return "Création…";
+  const n = d.acceptes.size;
+  if (d.surs && d.proposition.surs.length) return n ? `Appliquer les corrections (+ ${compter(n, "proche")})` : "Appliquer les corrections";
+  return n ? `Appliquer ${compter(n, "nom")} proche${n > 1 ? "s" : ""}` : "Rien de coché";
+}
+
+function mettre_a_jour_le_bouton_noms(d) {
+  // apres une coche, on change seulement le bouton : la liste ne bouge pas sous le doigt
+  const bouton = document.getElementById("appliquer-noms");
+  if (!bouton) return;
+  bouton.textContent = texte_du_bouton_noms(d);
+  bouton.disabled = d.en_cours !== "" || !((d.surs && d.proposition.surs.length) || d.acceptes.size);
+}
+
+function variantes_affichees(groupe) {
+  // vient de l'exterieur : { nom, ecritures: [[écriture, lignes]] }
+  // determine ici : les écritures qui se voient différentes du nom retenu (le navigateur réduit les espaces en trop)
+  const serrer = t => t.replace(/\s+/g, " ").trim();
+  const autres = groupe.ecritures.filter(([ecriture]) => serrer(ecriture) !== groupe.nom);
+  return autres.length ? autres.map(([ecriture, lignes]) => `« ${serrer(ecriture)} » (${formater(lignes)})`).join(", ") : "espaces en trop";
+}
+
+function case_a_cocher(coche, contenu, changer, inactive) {
+  return el("label", "case-a-cocher", [
+    el("input", null, null, { type: "checkbox", checked: coche, disabled: inactive, onchange: e => changer(e.target.checked) }),
+    el("span", null, contenu),
+  ]);
+}
+
+function voir_plus(f, cle, total) {
+  const d = f.donnees;
+  if (d[cle] >= total) return null;
+  return el("button", "bouton-second appui", `Voir plus (${formater(total - d[cle])} restants)`,
+    { onclick: () => { d[cle] += NOMS_PAR_PAGE; redessiner_la_feuille(f); } });
+}
+
+function feuille_noms(f) {
+  // vient de l'exterieur : la feuille { id, colonnes, colonne, proposition, surs, acceptes, resultat... }
+  const d = f.donnees, titre = "Harmoniser les noms";
+  const ds = etat.datasets.find(x => x.dataset_id === d.id);
+  if (!ds) return { titre: titre, contenu: [entete_feuille(titre)] };
+
+  if (d.resultat) {
+    const r = d.resultat;
+    return { titre: titre, contenu: [
+      entete_feuille("Noms harmonisés"),
+      el("p", null, `Version ${r.numero} de « ${r.nom} » créée : ${formater(r.cases_modifiees)} cases modifiées, ${formater(r.avant)} → ${formater(r.apres)} noms différents.`),
+      el("p", "note", "La version précédente est gardée. Les questions utilisent maintenant la nouvelle."),
+      el("div", "rangee-boutons", el("button", "bouton-principal appui", "Interroger ce dataset", { onclick: () => interroger_ce_dataset(etat.datasets.find(x => x.dataset_id === d.id)) })),
+    ] };
+  }
+
+  const attente = d.en_cours !== "";
+  const contenu = [entete_feuille(titre, false), el("p", "note", ds.dataset)];
+  if (d.colonnes === null) contenu.push(el("p", "note", "Lecture des colonnes…"));
+  else if (!d.colonnes.length) contenu.push(el("p", "note", d.message || "Ce dataset n'a pas de colonne de texte."));
+  else contenu.push(
+    el("label", null, "Colonne des noms", { for: "colonne-noms" }),
+    el("select", "champ-texte", d.colonnes.map(c => el("option", null, c, { value: c, selected: c === d.colonne })),
+      { id: "colonne-noms", disabled: attente, "data-premier": true, onchange: e => { d.colonne = e.target.value; d.proposition = null; d.message = ""; redessiner_la_feuille(f); } }),
+    el("div", "rangee-boutons", el("button", "bouton-second appui", d.en_cours === "proposition" ? "Recherche en cours…" : "Chercher les noms écrits différemment", { disabled: attente, onclick: () => proposer_les_noms(f) })),
+    d.message ? el("div", "explication", d.message, { role: "alert" }) : null,
+  );
+
+  const p = d.proposition;
+  if (p) {
+    contenu.push(el("p", "note", `${formater(p.ecritures)} noms différents aujourd'hui. Rien n'est modifié tant que vous n'avez pas appliqué.`, { style: "margin:14px 0 0" }));
+    if (p.surs.length) {
+      contenu.push(
+        el("h3", null, "Même nom, écrit autrement"),
+        case_a_cocher(d.surs, `Corriger (${formater(p.ecritures)} → ${formater(p.noms_surs)} noms)`, v => { d.surs = v; mettre_a_jour_le_bouton_noms(d); }, attente),
+        el("p", "note", "Seuls les majuscules, les accents, les points, les espaces ou un numéro de téléphone changent."),
+        el("details", "groupes-noms", [
+          el("summary", null, `Voir les ${formater(p.surs.length)} noms concernés`),
+          el("ul", null, p.surs.slice(0, d.vus_surs).map(g => el("li", "note", [el("strong", null, g.nom), " au lieu de " + variantes_affichees(g)]))),
+          voir_plus(f, "vus_surs", p.surs.length),
+        ], { open: d.detail_ouvert, ontoggle: e => { d.detail_ouvert = e.target.open; } }),
+      );
+    }
+    contenu.push(el("h3", null, `À vérifier (${formater(p.a_verifier.length)})`));
+    if (p.a_verifier.length) {
+      contenu.push(el("p", "note", "Noms proches : cochez seulement ceux qui sont la même entreprise."));
+      for (const g of p.a_verifier.slice(0, d.vus)) {
+        contenu.push(el("div", "groupe-noms", [
+          el("p", null, [el("strong", null, g.nom), el("span", "note", ` · ${compter(g.lignes, "ligne")}`)]),
+          g.membres.map(m => case_a_cocher(d.acceptes.has(m.cle),
+            [m.nom, el("span", "note", ` · ${compter(m.lignes, "ligne")} · ${m.score} % · ${m.raison}`)],
+            v => { if (v) d.acceptes.add(m.cle); else d.acceptes.delete(m.cle); mettre_a_jour_le_bouton_noms(d); }, attente)),
+        ]));
+      }
+      contenu.push(voir_plus(f, "vus", p.a_verifier.length));
+    } else contenu.push(el("p", "note", "Aucun nom proche à vérifier."));
+    const rien = !((d.surs && p.surs.length) || d.acceptes.size);
+    contenu.push(el("div", "barre-appliquer", el("button", "bouton-principal appui", texte_du_bouton_noms(d), { id: "appliquer-noms", disabled: attente || rien, onclick: () => appliquer_les_noms(f) })));
+  }
+  return { titre: titre, contenu: contenu };
+}
+
+async function exporter_le_dataset(dataset_id, version, bouton) {
+  // vient de l'exterieur : le dataset, la version voulue (rien = la derniere) et le bouton touché
+  // determine ici : le fichier Excel est téléchargé, ou un message dit pourquoi il ne l'est pas
+  if (bouton.disabled) return; // un double clic ne fabrique pas deux fichiers
+  const titre = bouton.querySelector(".q") || bouton, texte = titre.textContent;
+  bouton.disabled = true;
+  titre.textContent = "Préparation du fichier…"; // quelques secondes pour 25 000 lignes
+  let message = "le serveur ne répond pas, réessayez";
+  try {
+    const reponse = await fetch(`/datasets/${dataset_id}/export` + (version ? `?version=${version}` : ""));
+    if (reponse.ok) {
+      // le nom du fichier est dans l'en-tête Content-Disposition, après les deux apostrophes
+      const nom = decodeURIComponent((reponse.headers.get("Content-Disposition") || "").split("''")[1] || "dataset.xlsx");
+      const lien = el("a", null, null, { href: URL.createObjectURL(await reponse.blob()), download: nom });
+      document.body.appendChild(lien);
+      lien.click();
+      lien.remove();
+      setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+      message = `fichier téléchargé : ${nom}`;
+    } else message = (await reponse.json()).message || message;
+  } catch (erreur) { /* le message par defaut est affiché */ }
+  toast(majuscule(message));
+  bouton.disabled = false;
+  titre.textContent = texte;
+}
+
+/* =====================================================================
    9. les feuilles : des fenetres qui montent du bas (centrees sur grand ecran)
    ===================================================================== */
 let element_avant_feuille = null;
@@ -1516,7 +2545,7 @@ function touche_feuille(e) {
   // le focus reste dans la feuille : Tab sur le dernier bouton revient au premier
   const feuille = document.querySelector(".feuille");
   if (!feuille) return;
-  const cibles = Array.from(feuille.querySelectorAll("button,input,summary")).filter(c => !c.disabled);
+  const cibles = Array.from(feuille.querySelectorAll("button,input,select,textarea,a[href],summary")).filter(c => !c.disabled);
   if (cibles.length === 0) return;
   const premiere = cibles[0], derniere = cibles[cibles.length - 1];
   if (e.shiftKey && document.activeElement === premiere) { e.preventDefault(); derniere.focus(); }
@@ -1567,7 +2596,7 @@ function construire_feuille(f) {
       ["Dataset retenu", `${p.dataset}, version ${p.version}`, ""],
       ["Spec validée", "Le serveur a vérifié la demande avant de l'exécuter.", ""],
       ["Fichier vérifié", "Empreinte SHA-256 : " + p.empreinte.slice(0, 12), ""],
-      calcule ? ["Calcul effectué", "Le chiffre vient du fichier, calculé par le programme.", ""] : ["Calcul non pris en charge", "Ce calcul n'est pas encore pris en charge.", "plus-tard"],
+      calcule ? ["Calcul effectué", "Le chiffre vient du fichier, calculé par le programme.", ""] : ["Calcul non effectué", "Le programme n'a pas pu faire ce calcul.", "plus-tard"],
     ];
     const citation = ecrire_citation(p);
     return { titre: "Dossier de preuve", contenu: [
@@ -1590,7 +2619,7 @@ function construire_feuille(f) {
       el("p", "citation", citation),
       el("div", "rangee-boutons", [
         el("button", "bouton-principal appui", "Copier la citation", { onclick: () => copier_citation(citation) }),
-        el("button", "bouton-second appui", "Ouvrir le fichier d'origine", { onclick: () => ouvrir_feuille("bientot", { cle: "lien_origine" }) }),
+        p.lien_origine ? el("a", "bouton-second appui", "Ouvrir la page d'origine", { href: p.lien_origine, target: "_blank", rel: "noopener noreferrer" }) : null,
         el("button", "bouton-second appui", "Historique des versions", { onclick: () => ouvrir_feuille("bientot", { cle: "versions" }) }),
       ]),
     ] };
@@ -1604,6 +2633,8 @@ function construire_feuille(f) {
       .filter(([cle, valeur]) => valeur !== null && valeur !== undefined && valeur !== "");
     return { titre: ds.dataset, contenu: [
       entete_feuille(ds.dataset),
+      ds.retire ? el("p", "explication", "Ce dataset a été retiré : il n'est plus proposé dans les questions.") : null,
+      ds.description ? el("p", null, ds.description) : null,
       el("div", "empreinte-grande", [
         dessiner_sceau(connue ? connue.empreinte : "", 84, "sombre", connue ? "hash" : "vide", false),
         connue
@@ -1611,13 +2642,17 @@ function construire_feuille(f) {
           : el("p", "note", "L'empreinte du fichier est vérifiée à la première question posée sur ce dataset."),
       ]),
       el("dl", "infos", infos.map(([cle, valeur]) => [el("dt", null, cle), el("dd", null, String(valeur))])),
-      el("div", "rangee-boutons", el("button", "bouton-principal appui", "Interroger ce dataset", { onclick: () => interroger_ce_dataset(ds) })),
+      ds.retire ? null : el("div", "rangee-boutons", el("button", "bouton-principal appui", "Interroger ce dataset", { onclick: () => interroger_ce_dataset(ds) })),
       el("div", "liste-options", [
         ligne_option("Aperçu des lignes", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "apercu" })),
         ligne_option("Historique des versions", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "versions" })),
-        ligne_option("Transformer ce dataset", null, el("span", "badge-bientot", "Bientôt"), () => ouvrir_feuille("bientot", { cle: "constructeur" })),
-        ligne_option("Fiche de données", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "fiche_donnees" })),
-        ligne_option("Ouvrir le lien d'origine", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "lien_origine" })),
+        ligne_option("Transformer ce dataset", "Dites en une phrase ce qu'il faut changer", icone("chevron", 20), () => ouvrir_constructeur(ds)),
+        ligne_option("Harmoniser les noms", "Réunir les écritures d'une même entreprise", icone("chevron", 20), () => ouvrir_harmonisation(ds)),
+        el("button", "option appui", [el("span", "texte-ligne", [el("span", "q", "Exporter ce dataset"), el("span", "etat", "Un fichier Excel : données, sources, dictionnaire")]), icone("chevron", 20)],
+          { onclick: e => exporter_le_dataset(ds.dataset_id, null, e.currentTarget) }),
+        ligne_option("Fiche du dataset", "Description, lien d'origine, licence, retrait", icone("chevron", 20), () => ouvrir_fiche(ds)),
+        ds.lien_origine ? el("a", "option appui", [el("span", "texte-ligne", [el("span", "q", "Ouvrir le lien d'origine"), el("span", "etat", ds.lien_origine)]), icone("chevron", 20)],
+          { href: ds.lien_origine, target: "_blank", rel: "noopener noreferrer" }) : null,
       ]),
     ] };
   }
@@ -1646,8 +2681,8 @@ function construire_feuille(f) {
         el("button", "bouton-second appui", "Page suivante", { disabled: index >= pages.length - 1, onclick: () => { d.page_index = index + 1; dessiner_feuille(); } }),
       ]),
       el("div", "liste-options", [
-        ligne_option("Chercher dans ce document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "recherche_documents" })),
-        ligne_option("Poser une question au document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "question_document" })),
+        ligne_option("Poser une question à ce document", "La réponse cite les pages d'où elle vient", icone("chevron", 20), () => ouvrir_question_documents(doc)),
+        ligne_option("Lire les tableaux", "Quotidien des marchés publics : résultats provisoires", icone("chevron", 20), () => ouvrir_tableaux(doc)),
         ligne_option("Résumer ce document", null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "resume" })),
         doc.nombre_pages_sans_texte > 0 ? ligne_option(`Lire les ${doc.nombre_pages_sans_texte} pages sans texte (OCR)`, null, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: "ocr" })) : null,
       ]),
@@ -1693,22 +2728,21 @@ function construire_feuille(f) {
 
   if (f.type === "importer") {
     const choix = [["importer_pdf", "Importer un PDF", "Rapport, guide, décret"], ["importer_tableau", "Importer un tableau", "Fichier xlsx ou csv"], ["importer_lien", "Coller un lien", "Adresse d'un fichier public"], ["importer_scan", "Photo ou scan", "Lecture du texte par OCR"]];
-    return { titre: "Ajouter au dépôt", contenu: [entete_feuille("Ajouter au dépôt"), el("div", "liste-options", choix.map(([cle, titre, phrase]) => ligne_option(titre, phrase, etiquette_bientot(), () => ouvrir_feuille("bientot", { cle: cle }))))] };
+    // les PDF et les tableaux sont disponibles, les autres choix disent "Bientôt"
+    const disponibles = {
+      importer_pdf: () => ouvrir_feuille("importer_pdf", { source: "", periode: "", fichier: null, en_cours: false, message: "" }),
+      importer_tableau: () => { fermer_feuille(false); changer_onglet("imports"); },
+    };
+    return { titre: "Ajouter au dépôt", contenu: [entete_feuille("Ajouter au dépôt"), el("div", "liste-options", choix.map(([cle, titre, phrase]) =>
+      ligne_option(titre, phrase, disponibles[cle] ? null : etiquette_bientot(), disponibles[cle] || (() => ouvrir_feuille("bientot", { cle: cle })))))] };
   }
 
-  if (f.type === "constructeur") {
-    return { titre: "Constructeur de dataset", contenu: [
-      entete_feuille("Constructeur de dataset"),
-      el("p", "note", "Les transformations s'enchaînent dans cet ordre. Le serveur valide chacune avant de l'exécuter.", { style: "margin-bottom:10px" }),
-      el("ol", "etapes", ETAPES_CONSTRUCTEUR.map(([nom, operations]) => el("li", "neutre", [
-        el("span", "rond-etape"),
-        el("span", null, [el("b", null, nom), el("span", "puces", operations.map(op =>
-          el("button", "puce appui" + (etat.operation === op ? " actif" : ""), op, { "aria-pressed": String(etat.operation === op), onclick: () => { etat.operation = op; dessiner_feuille(); } })))], { style: "min-width:0" }),
-      ]))),
-      el("div", "explication", [el("b", null, etat.operation), " : " + OPERATIONS[etat.operation]]),
-      el("div", "rangee-boutons", el("button", "bouton-principal appui", "Créer le dataset", { onclick: () => ouvrir_feuille("bientot", { cle: "constructeur" }) })),
-    ] };
-  }
+  if (f.type === "constructeur") return feuille_constructeur(f);
+  if (f.type === "noms") return feuille_noms(f);
+  if (f.type === "fiche") return feuille_fiche(f);
+  if (f.type === "question_documents") return feuille_question_documents(f);
+  if (f.type === "importer_pdf") return feuille_importer_pdf(f);
+  if (f.type === "tableaux") return feuille_tableaux(f);
 
   if (f.type === "menu") {
     const disc = etat.discussions.find(x => x.id === d.id);
@@ -1774,8 +2808,8 @@ function interroger_ce_dataset(ds) {
   donner_le_focus_au_champ();
 }
 
-async function ouvrir_document(doc) {
-  // vient de l'exterieur : un document rendu par GET /documents
+async function ouvrir_document(doc, page) {
+  // vient de l'exterieur : un document rendu par GET /documents, et si on veut la page à montrer
   // determine ici : la feuille du document, avec ses passages lus sur GET /documents/{id}/chunks
   const donnees = { doc: doc, chargement: true, erreur: false, passages: [], provenance: null, page_index: 0 };
   ouvrir_feuille("document", donnees);
@@ -1785,6 +2819,8 @@ async function ouvrir_document(doc) {
     if (contenu.code !== "succes") throw new Error(contenu.reponse || "echec");
     donnees.passages = contenu.chunks;
     donnees.provenance = contenu.provenance;
+    const pages = Array.from(new Set(contenu.chunks.map(c => c.page))).sort((a, b) => a - b);
+    donnees.page_index = Math.max(pages.indexOf(page), 0);
   } catch (erreur) {
     donnees.erreur = true;
   }

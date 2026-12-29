@@ -3,10 +3,14 @@ import datetime
 import logging
 import os
 
+import openpyxl
 import pandas as pd
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 from app.bdd.connexion import fabrique_session
 from app.bdd.depot import calculer_empreinte, enregistrer_fichier, recuperer_catalogue
+from app.bdd.fichiers import chemin_lisible
 from app.bdd.models import Source, Dataset, FichierBrut, VersionDataset, Transformation
 from app.constructeur import appliquer_transformations, lire_fusions
 from app.modele_transformation import TransformationSpec
@@ -27,12 +31,12 @@ def derniere_version(dataset_id):
         return {
             "dataset_id": dataset.id, "nom": dataset.nom, "source": source.nom, "source_id": source.id,
             "version_id": version.id, "numero": version.numero, "periode": version.periode,
-            "chemin": fichier.chemin, "feuille": version.feuille, "empreinte": fichier.empreinte,
+            "chemin": chemin_lisible(fichier.chemin, fichier.empreinte), "feuille": version.feuille, "empreinte": fichier.empreinte,
         }
 
 
-def lire_tableau(infos):
-    # vient de l'extérieur : infos (le résultat de derniere_version)
+def lire_tableau(infos, dtype=None):
+    # vient de l'extérieur : infos (le résultat de derniere_version), et dtype=object pour garder chaque case telle qu'elle est écrite
     # détermine ici : le tableau pandas, après avoir vérifié que le fichier est bien celui qui a été déposé
 
     # CONTRÔLE DU FICHIER (ex : quelqu'un a ouvert l'Excel et changé un montant après le dépôt)
@@ -40,23 +44,39 @@ def lire_tableau(infos):
     if not os.path.isfile(infos["chemin"]) or calculer_empreinte(infos["chemin"]) != infos["empreinte"]:
         raise OSError(f"le fichier {infos['chemin']} est absent ou ne correspond plus à son empreinte")
     if infos["chemin"].lower().endswith(".xlsx"):
-        return pd.read_excel(infos["chemin"], sheet_name=infos["feuille"] if infos["feuille"] is not None else 0)
-    return pd.read_csv(infos["chemin"])
+        return pd.read_excel(infos["chemin"], sheet_name=infos["feuille"] if infos["feuille"] is not None else 0, dtype=dtype)
+    return pd.read_csv(infos["chemin"], dtype=dtype)
 
 
 def ecrire_excel(tableau, chemin):
     # vient de l'extérieur : tableau (le résultat) et chemin (où l'écrire)
     # détermine ici : le fichier Excel, avec les nombres qui restent des nombres et les dates des dates
 
-    # ÉCRITURE DU RÉSULTAT (ex : une case qui commence par "=" doit rester du texte)
-    # ExcelWriter (pandas) : prépare le fichier, et laisse retoucher les cases avant de l'enregistrer
-    with pd.ExcelWriter(chemin, engine="openpyxl") as ecrivain:
-        tableau.to_excel(ecrivain, sheet_name="resultat", index=False) # index=False : sans la colonne des numéros de ligne
-        for ligne in ecrivain.sheets["resultat"].iter_rows():
-            for case in ligne:
-                # openpyxl prend un texte qui commence par "=" pour une formule : la valeur serait perdue à la relecture
-                if case.data_type == "f":
-                    case.data_type = "s" # "s" : du texte
+    # ÉCRITURE DU RÉSULTAT, ligne par ligne
+    # write_only : chaque ligne est écrite puis oubliée ; avec 25 000 lignes, la mémoire utilisée est divisée par deux
+    classeur = openpyxl.Workbook(write_only=True)
+    feuille = classeur.create_sheet("resultat")
+
+    def case(valeur):
+        # vient de l'extérieur : le contenu d'une case ; détermine ici : ce qu'on donne à openpyxl
+        if isinstance(valeur, str):
+            # les textes recopiés d'un PDF peuvent contenir des caractères invisibles qu'Excel refuse, on les enlève
+            valeur = ILLEGAL_CHARACTERS_RE.sub("", valeur)
+            if valeur.startswith("="): # openpyxl le prendrait pour une formule : la valeur serait perdue à la relecture
+                cellule = WriteOnlyCell(feuille, value=valeur)
+                cellule.data_type = "s" # "s" : du texte
+                return cellule
+            return valeur
+        if pd.isna(valeur):
+            return None # une case vide
+        if isinstance(valeur, pd.Timestamp):
+            return valeur.to_pydatetime() # la date ordinaire de Python
+        return valeur.item() if hasattr(valeur, "item") else valeur # item : un nombre de numpy devient un nombre Python
+
+    feuille.append([case(str(titre)) for titre in tableau.columns])
+    for ligne in tableau.itertuples(index=False, name=None):
+        feuille.append([case(valeur) for valeur in ligne])
+    classeur.save(chemin)
 
 
 def nom_reserve(nom_dataset, source_id):
@@ -91,6 +111,33 @@ def numero_deja_fait(nom_dataset, source_id, entrees, operations):
         return None
 
 
+def executer(demande):
+    # vient de l'extérieur : demande (la Transformation Spec déjà vérifiée)
+    # détermine ici : les fichiers lus, le tableau obtenu et les cases à vérifier, ou le message d'erreur. Rien n'est enregistré
+    # sert à construire un dataset, et à dire avant d'accepter combien de lignes resteront (voir proposition.py)
+    origine = derniere_version(demande["dataset_id"])
+    ids_joints = [op["other_dataset_id"] for op in demande["transformations"] if op["operation"] == "join"]
+    infos_jointes = {dataset_id: derniere_version(dataset_id) for dataset_id in ids_joints}
+    entrees = [
+        {"dataset_id": infos["dataset_id"], "version": infos["numero"], "empreinte": infos["empreinte"]}
+        for infos in [origine, *infos_jointes.values()] # * : ajoute les éléments un par un dans la liste
+    ]
+    try:
+        tableau = lire_tableau(origine)
+        autres = {dataset_id: lire_tableau(infos) for dataset_id, infos in infos_jointes.items()}
+        fusions = None
+        besoin_des_fusions = any(op["operation"] == "handle_missing" for op in demande["transformations"])
+        if besoin_des_fusions and origine["chemin"].lower().endswith(".xlsx"):
+            fusions = lire_fusions(origine["chemin"], origine["feuille"])
+    except OSError as e:
+        logging.error(f"dataset builder : {e}")
+        return {"code": "indisponible", "message": "service momentanément indisponible"}
+
+    resultat, problemes = appliquer_transformations(tableau, demande["transformations"], fusions, autres)
+    return {"code": "succes", "origine": origine, "entrees": entrees, "tableau": resultat,
+            "problemes": problemes, "lignes_avant": len(tableau)}
+
+
 def construire_dataset(demande, nom_dataset):
     # vient de l'extérieur : demande (la Transformation Spec en dict) et nom_dataset (le nom du nouveau dataset)
     # détermine ici : le résultat enregistré (dataset_id, numéro de version, cases qui ont résisté) ou le message d'erreur
@@ -115,29 +162,17 @@ def construire_dataset(demande, nom_dataset):
         return {"code": "clarification", "message": f"'{nom_dataset}' est le nom d'un dataset d'origine, choisis un autre nom"}
 
     # 2. LECTURE des fichiers utilisés, puis APPLICATION des opérations
-    ids_joints = [op["other_dataset_id"] for op in demande["transformations"] if op["operation"] == "join"]
-    infos_jointes = {dataset_id: derniere_version(dataset_id) for dataset_id in ids_joints}
-    entrees = [
-        {"dataset_id": infos["dataset_id"], "version": infos["numero"], "empreinte": infos["empreinte"]}
-        for infos in [origine, *infos_jointes.values()] # * : ajoute les éléments un par un dans la liste
-    ]
+    execution = executer(demande)
+    if execution["code"] != "succes":
+        return execution
+    entrees, resultat, problemes = execution["entrees"], execution["tableau"], execution["problemes"]
     # choix métier : les mêmes opérations sur les mêmes fichiers ne sont pas enregistrées deux fois
     numero = numero_deja_fait(nom_dataset, origine["source_id"], entrees, demande["transformations"])
     if numero is not None:
         return {"code": "clarification", "message": f"déjà fait : c'est la version {numero} de '{nom_dataset}'"}
-
-    try:
-        tableau = lire_tableau(origine)
-        autres = {dataset_id: lire_tableau(infos) for dataset_id, infos in infos_jointes.items()}
-        fusions = None
-        besoin_des_fusions = any(op["operation"] == "handle_missing" for op in demande["transformations"])
-        if besoin_des_fusions and origine["chemin"].lower().endswith(".xlsx"):
-            fusions = lire_fusions(origine["chemin"], origine["feuille"])
-    except OSError as e:
-        logging.error(f"dataset builder : {e}")
-        return {"code": "indisponible", "message": "service momentanément indisponible"}
-
-    resultat, problemes = appliquer_transformations(tableau, demande["transformations"], fusions, autres)
+    # choix métier : on n'enregistre pas un dataset vide
+    if resultat.empty:
+        return {"code": "clarification", "message": "aucune ligne ne reste : le dataset n'est pas créé"}
 
     # 3. ENREGISTREMENT : un nouveau fichier, un nouveau dataset (ou une nouvelle version), et le journal
     os.makedirs(DOSSIER_RESULTATS, exist_ok=True) # crée le dossier s'il n'existe pas

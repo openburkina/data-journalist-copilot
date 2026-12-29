@@ -1,12 +1,54 @@
 #sert a enregistrer un PDF dans le depot (le document et ses chunks), et a relire ce qui est enregistre
 import logging
 import os
-from app.bdd.connexion import fabrique_session
-from app.bdd.models import Source, FichierBrut, Document, Chunk
-from app.bdd.depot import calculer_empreinte, trouver_ou_creer_source # les memes fonctions que pour les CSV et les Excel
+import re
+from app.bdd.connexion import fabrique_session, moteur
+from app.bdd.models import Base, Source, FichierBrut, Document, Chunk
+from app.bdd.depot import calculer_empreinte, trouver_ou_creer_source
+from app.bdd.fichiers import garder_le_contenu # les memes fonctions que pour les CSV et les Excel
 from app.documents.extraction import extraire_pages
 from app.documents.nettoyage import nettoyer_pages
 from app.documents.decoupage import decouper
+
+
+# choix métier : les PDF déposés sont rangés ici, ce dossier n'est pas envoyé sur GitHub
+DOSSIER_DOCUMENTS = "data/documents"
+
+
+def assurer_les_tables():
+    Base.metadata.create_all(moteur, tables=[Source.__table__, FichierBrut.__table__, Document.__table__, Chunk.__table__]) # créées la première fois
+
+
+def ajouter_pdf(nom_fichier, contenu, nom_source, periode=None):
+    # vient de l'exterieur : le nom du fichier, ses octets, qui le publie et la période (facultative)
+    # determine ici : où le ranger, puis le même dépôt que pour un PDF posé dans le dossier
+
+    # LE NOM DU FICHIER vient de l'extérieur : on ne garde que le nom (sans dossier) et les caractères sûrs
+    nom = re.sub(r"[^\w .()-]", "_", os.path.basename(nom_fichier.replace("\\", "/"))).strip(" .")
+    if not nom.lower().endswith(".pdf"):
+        return {"code": "clarification", "message": "il faut un fichier PDF"}
+    if not nom_source.strip():
+        return {"code": "clarification", "message": "il faut le nom de la source (qui publie ce document)"}
+
+    os.makedirs(DOSSIER_DOCUMENTS, exist_ok=True)
+    chemin = os.path.join(DOSSIER_DOCUMENTS, nom)
+    radical, extension = os.path.splitext(nom)
+    numero = 2
+    while os.path.exists(chemin): # on n'écrase jamais un fichier déjà là
+        with open(chemin, "rb") as deja:
+            if deja.read() == contenu:
+                break
+        chemin = os.path.join(DOSSIER_DOCUMENTS, f"{radical} ({numero}){extension}")
+        numero += 1
+    nouveau = not os.path.exists(chemin)
+    if nouveau:
+        with open(chemin, "wb") as fichier:
+            fichier.write(contenu)
+
+    resultat = enregistrer_document(chemin, nom_source.strip(), periode)
+    if resultat["code"] != "succes" and nouveau: # rien n'a été enregistré : on ne laisse pas un fichier orphelin
+        os.remove(chemin)
+    return resultat
 
 
 def enregistrer_document(chemin, nom_source, periode=None):
@@ -30,6 +72,8 @@ def enregistrer_document(chemin, nom_source, periode=None):
     titre = resultat["titre_pdf"].strip() or os.path.splitext(nom_fichier)[0] # le titre du PDF s'il existe, sinon le nom du fichier sans .pdf
     empreinte = calculer_empreinte(chemin)
 
+    assurer_les_tables()
+    garder_le_contenu(chemin, empreinte) # seulement en ligne (GARDER_FICHIERS_EN_BASE)
     with fabrique_session() as session:
         source = trouver_ou_creer_source(session, nom_source)
 
@@ -81,6 +125,7 @@ def enregistrer_document(chemin, nom_source, periode=None):
 def lister_documents():
     # rien ne vient de l'exterieur : on liste ce qu'il y a dans le depot
     liste = []
+    assurer_les_tables()
     with fabrique_session() as session:
         for document in session.query(Document).order_by(Document.id).all():
             fichier = session.query(FichierBrut).filter_by(id=document.fichier_brut_id).first()
