@@ -2195,6 +2195,7 @@ function passage_de_document(p, numero) {
   const doc = etat.documents.find(x => x.document_id === p.document_id);
   return el("div", "passage", [
     el("b", null, `${numero ? "[" + numero + "] " : ""}${p.titre}, page ${p.page} · ${p.source}`),
+    p.marche ? el("span", "note", `Marché : ${p.marche}`) : null,
     el("span", null, numero ? `« ${p.passage} »` : p.texte),
     doc ? el("button", "lien-retour appui", "Voir la page", { onclick: () => ouvrir_document(doc, p.page) }) : null,
   ], { style: "display:flex;flex-direction:column" });

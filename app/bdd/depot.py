@@ -209,6 +209,9 @@ def lister_datasets():
             })
     return liste
 
+
+
+
 def recuperer_catalogue(dataset_id=None):
     # vient de l'exterieur : dataset_id, facultatif (le journaliste l'envoie s'il a deja choisi son dataset)
     # determine ici : la liste des datasets possibles avec leurs colonnes. Elles sont lues dans la BDD (enregistrees au depot), on ne relit pas les fichiers

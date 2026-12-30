@@ -38,7 +38,7 @@ COLONNES_ORIGINE = ["Fichier d'origine", "Feuille d'origine", "Ligne d'origine"]
 #-----------constantes dans app/recherche/ (recherche par le sens) et app/questions_documents.py
 API_URL_EMBEDDING = "https://openrouter.ai/api/v1/embeddings"
 # choix métier : un modèle gratuit qui connaît le français ; LIMITE : son éditeur (NVIDIA) enregistre les textes envoyés
-MODELE_EMBEDDING = os.getenv("MODELE_EMBEDDING", "nvidia/nemotron-3.5-embed-1b:free")
+MODELE_EMBEDDING = os.getenv("MODELE_EMBEDDING", "nvidia/nemotron-3.5-embed-8b:free")
 TEXTES_PAR_ENVOI = 32 # nombre de textes envoyés en une requête au modèle
 # choix métier : au-delà de 5 datasets, seuls les 5 plus proches de la question sont montrés au LLM
 DATASETS_PRESELECTIONNES = 5

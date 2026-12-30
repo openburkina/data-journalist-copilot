@@ -77,7 +77,7 @@ Règle : chaque nouveau choix est commenté à l'endroit du code, puis ajouté i
 | Mot coupé en fin de ligne recollé | `documents/nettoyage.py` | « porte-monnaie » coupé devient « portemonnaie » |
 | Un paragraphe court (150 caractères au plus) présent sur au moins la moitié des pages (à partir de 3) est un en-tête ou un pied de page | `documents/nettoyage.py`, `config.py` | voir « À corriger en priorité » |
 | Morceaux de 1000 caractères au maximum, jamais à cheval sur deux pages, pour citer la page | `documents/decoupage.py` | une phrase peut être séparée de sa suite à la page suivante |
-
+|Question sur un PDF : la citation et la page sont vérifiées, pas le marché concerné. La réponse peut venir d'un autre marché.
 ## Le constructeur de dataset
 
 | Choix | Où | Limite |
@@ -371,3 +371,10 @@ Les règles ont d'abord été écrites à partir d'un seul fichier (`SEGUERIM_28
 - Une lettre que le numéro ne permet pas de retrouver est cherchée dans une mémoire de lettres (app/documents/lettres.json), apprise sur les autres numéros.
 - « Garder les semblables » confirme d'un coup les doutes du même marché, de la même colonne et de la même raison. Une correction, elle, ne vaut que pour une case.
 - Le journal republie parfois un marché. Une ligne identique n'est pas ajoutée deux fois, même si sa page a changé. Si elle a changé, elle est ajoutée et l'aperçu nomme le marché : c'est au responsable de décider.
+
+## Questions sur les PDF : un passage par marché
+
+- Quotidien des marchés publics : un passage ne parle que d'un marché, et le programme écrit son nom dans la réponse.
+- Une phrase ne mélange jamais deux marchés ; ses nombres viennent des extraits qu'elle cite.
+- Un numéro de marché écrit dans la question limite la recherche à ce marché.
+- Si l'en-tête d'un marché n'est pas reconnu, il est dit « non identifié » plutôt que nommé au hasard.

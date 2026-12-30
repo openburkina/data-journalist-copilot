@@ -64,6 +64,25 @@ def lire_marche(texte, autorite, page):
     }
 
 
+def presentation_en_deux_colonnes(case, cases):
+    # vient de l'extérieur : une case et les cases de la page
+    # détermine ici : le texte de présentation d'un marché écrit en deux colonnes, ou None
+    texte = case["texte"]
+    if not re.match(TYPES, simple(texte)) or len(texte) >= 80:
+        return None
+    droite = next((c for c in cases if abs(c["y0"] - case["y0"]) < 4 and c["x0"] >= case["x1"] - 3 and re.search(r"n ?°", c["texte"], re.IGNORECASE)), None)
+    if not droite:
+        return None
+    presentation = f"{texte} {droite['texte']}"
+    for c in cases: # les lignes suivantes : "Financement | Etat, exercice 2025"
+        if c["y0"] >= case["y1"] - 3 and abs(c["x0"] - case["x0"]) < 4:
+            suite = next((s for s in cases if s is not c and abs(s["y0"] - c["y0"]) < 4 and abs(s["x0"] - droite["x0"]) < 4 and abs(s["x1"] - droite["x1"]) < 4), None)
+            if suite is None:
+                break
+            presentation += f". {c['texte'].strip(' :')} : {suite['texte']}"
+    return presentation
+
+
 def pages_de_resultats(pages):
     # vient de l'extérieur : les pages du journal
     # détermine ici : les numéros de page des résultats provisoires
@@ -354,20 +373,12 @@ def lire_resultats(pages):
                 continue
 
             # 2 bis. LA PRÉSENTATION EN DEUX COLONNES : "Demande de prix | N°2025-019T/MEEA/SG/DMP du 01/07/2025 pour..."
-            if re.match(TYPES, simple(texte)) and len(texte) < 80:
-                droite = next((c for c in cases if abs(c["y0"] - case["y0"]) < 4 and c["x0"] >= case["x1"] - 3 and re.search(r"n ?°", c["texte"], re.IGNORECASE)), None)
-                if droite:
-                    presentation = f"{texte} {droite['texte']}"
-                    for c in cases: # les lignes suivantes : "Financement | Etat, exercice 2025"
-                        if c["y0"] >= case["y1"] - 3 and abs(c["x0"] - case["x0"]) < 4:
-                            suite = next((s for s in cases if s is not c and abs(s["y0"] - c["y0"]) < 4 and abs(s["x0"] - droite["x0"]) < 4 and abs(s["x1"] - droite["x1"]) < 4), None)
-                            if suite is None:
-                                break
-                            presentation += f". {c['texte'].strip(' :')} : {suite['texte']}"
-                    marche = lire_marche(presentation, autorite, page)
-                    marches.append(marche)
-                    lot, colonnes = None, None
-                    continue
+            presentation = presentation_en_deux_colonnes(case, cases)
+            if presentation:
+                marche = lire_marche(presentation, autorite, page)
+                marches.append(marche)
+                lot, colonnes = None, None
+                continue
 
             # 2 ter. DES TITRES SANS "Soumissionnaires" : la case au-dessus des noms est vide, on la reconstitue
             if re.match(r"(a\) ?)?(montant|prix)s?\b.*\blu", simple(texte)) and len(texte) < 60 and not any(

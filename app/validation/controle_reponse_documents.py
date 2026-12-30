@@ -39,6 +39,11 @@ def nombres(texte):
     return {re.sub(r"[ .]", "", nombre) for nombre in trouves}
 
 
+def nombres_montres(extrait):
+    # détermine ici : les nombres que le LLM a vus pour cet extrait : ceux du texte et ceux du nom de son marché
+    return nombres(extrait["texte"]) | nombres(extrait.get("marche", ""))
+
+
 def valider_reponse_documents(brut, extraits):
     # vient de l'extérieur : brut (le dict écrit par le LLM) et les extraits qu'on lui a montrés (dans l'ordre, numérotés à partir de 1)
     # détermine ici : la réponse vérifiée, sinon une ValueError avec toutes les erreurs
@@ -74,10 +79,22 @@ def valider_reponse_documents(brut, extraits):
     sans_marques = re.sub(r"\[\d+\]", " ", resultat["reponse"])
     connus = set()
     for numero in cites:
-        connus |= nombres(extraits[numero - 1]["texte"])
+        connus |= nombres_montres(extraits[numero - 1])
     inventes = nombres(sans_marques) - connus
     if inventes:
         erreurs.append(f"ces nombres ne sont pas dans les extraits cités : {', '.join(sorted(inventes))}")
+
+    # 5. PHRASE PAR PHRASE : ses nombres viennent de SES extraits, et ses extraits parlent d'un seul marché
+    morceaux = re.split(r"((?:\[\d+\][\s,]*)+)", resultat["reponse"]) # [phrase, renvois, phrase, renvois, reste]
+    for phrase, renvois in zip(morceaux[::2], morceaux[1::2]):
+        les_siens = [extraits[n - 1] for n in (int(x) for x in re.findall(r"\d+", renvois)) if 1 <= n <= len(extraits)]
+        ailleurs = nombres(phrase) - set().union(*(nombres_montres(e) for e in les_siens)) - inventes
+        if ailleurs:
+            erreurs.append(f"ces nombres ne sont pas dans l'extrait cité par leur phrase : {', '.join(sorted(ailleurs))}")
+        if len({(e.get("document_id"), e.get("rang")) for e in les_siens if "rang" in e}) > 1:
+            erreurs.append("une phrase mélange plusieurs marchés : écris une phrase par marché")
+    if nombres(morceaux[-1]) - inventes:
+        erreurs.append("chaque nombre doit être suivi du numéro de son extrait entre crochets")
 
     if erreurs:
         raise ValueError(" ; ".join(erreurs))

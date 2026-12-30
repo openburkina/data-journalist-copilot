@@ -6,6 +6,8 @@ FORME 1, quand les extraits permettent de repondre :
 {"reponse": "Une phrase de reponse [1].", "citations": [{"extrait": 1, "passage": "..."}]}
 - reponse : 1 a 4 phrases en francais simple. Chaque phrase finit par le numero de son extrait entre crochets.
 - citations : pour chaque numero utilise, le passage de l'extrait qui prouve la phrase, recopie MOT POUR MOT.
+- un extrait peut indiquer son marche : une phrase ne parle que d'un seul marche. Ne presente jamais le chiffre d'un marche comme valable pour tout le document.
+- si la question ne dit pas de quel marche elle parle et que les extraits en montrent plusieurs, ecris une phrase par marche (4 au maximum).
 - recopie les nombres et les dates exactement comme dans les extraits. N'additionne pas, ne compte pas, ne calcule rien.
 
 FORME 2 : {"refus": "une phrase courte en francais"}

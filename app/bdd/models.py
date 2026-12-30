@@ -68,6 +68,21 @@ class TransformationLot(Base): # le journal d'un dataset fabriqué à partir de 
     lignes_retirees = Column(JSON, nullable=False) # les lignes qui recopiaient les titres : fichier, feuille, ligne
     cree_le = Column(DateTime, server_default=func.now())
 
+class DecoupageMarche(Base): # un document déjà découpé par marché : combien de marchés on y a reconnus
+    __tablename__ = "decoupage_marche"
+    document_id = Column(Integer, ForeignKey("document.id"), primary_key=True)
+    nombre_marches = Column(Integer, nullable=False) # 0 = pas de marché reconnu, les chunks ordinaires servent
+
+class PassageMarche(Base): # un passage qui ne parle que d'un marché
+    __tablename__ = "passage_marche"
+    id = Column(Integer, primary_key=True)
+    document_id = Column(Integer, ForeignKey("document.id"), nullable=False)
+    page = Column(Integer, nullable=False)
+    rang = Column(Integer) # 1er, 2e... marché du document ; vide = non identifié
+    numero = Column(String) # le numéro du marché, s'il a été lu
+    marche = Column(Text) # son nom court : numéro, autorité, objet
+    texte = Column(Text, nullable=False)
+
 class FicheDataset(Base): # ce que le responsable sait d'un dataset, en plus de ses fichiers
     __tablename__ = "fiche_dataset"
     dataset_id = Column(Integer, ForeignKey("dataset.id"), primary_key=True)
