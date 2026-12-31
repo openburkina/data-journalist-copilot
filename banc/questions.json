@@ -1,0 +1,13 @@
+[
+ {"nom": "nombre de marchés", "question": "Combien de marchés y a-t-il ?", "dataset": "Marches attribues", "code": "succes", "valeurs": [15]},
+ {"nom": "total des lots", "question": "Quel est le total du nombre de lots ?", "dataset": "Marches attribues", "code": "succes", "valeurs": [20]},
+ {"nom": "moyenne des plis", "question": "Quel est le nombre de plis moyen par marché ?", "dataset": "Marches attribues", "code": "succes", "valeurs": [9.875]},
+ {"nom": "maximum des plis", "question": "Quel est le plus grand nombre de plis ?", "dataset": "Marches attribues", "code": "succes", "valeurs": [22]},
+ {"nom": "marchés par année", "question": "Combien de marchés par année, selon la date du marché ?", "dataset": "Marches attribues", "code": "succes", "valeurs": [1, 3, 11]},
+ {"nom": "nombre de soumissionnaires", "question": "Combien de lignes compte ce jeu de données ?", "dataset": "Soumissionnaires", "code": "succes", "valeurs": [303]},
+ {"nom": "top 3 des autorités", "question": "Quelles sont les 3 autorités contractantes avec le plus d'appels d'offres ?", "dataset": "Appels d'offres", "code": "succes", "valeurs": [2, 2, 3]},
+ {"nom": "refus d'une cause", "question": "Pourquoi le nombre de marchés a-t-il baissé ?", "dataset": "Marches attribues", "code": "clarification"},
+ {"nom": "refus d'une somme sur du texte", "question": "Quel est le montant total proposé par soumissionnaire ?", "dataset": "Soumissionnaires", "code": "clarification"},
+ {"nom": "question vide", "question": "   ", "dataset": "Marches attribues", "code": "question_refusee"},
+ {"nom": "PDF : montant d'un marché", "question": "Quel est le montant attribué TTC du marché N°2025-002/ACOMOD-B/DG/DPM ?", "document": "4222", "code": "succes", "contient": ["1303329859", "2025-002"]}, {"nom": "PDF : hors sujet", "question": "Quelle est la population de Tokyo ?", "document": "4222", "code": "clarification"}
+]
