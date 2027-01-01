@@ -15,6 +15,7 @@ from app.questions_documents import repondre_sur_documents
 from app.tableaux_documents import corriger, dessiner_page, envoyer_au_depot, lire_tableaux
 from app.recherche.datasets import chercher_datasets, preparer_catalogue
 from app.orchestrateur import traitement_question
+from app.validation.controle_precedent import verifier_precedent
 from app.reponse import construire_reponse
 from app.sauvegarde import construire_dataset
 from app.proposition import proposer_transformations
@@ -47,6 +48,7 @@ def accueil():
 class Demande(BaseModel): # ce que le client doit envoyer. FastAPI refuse tout seul (code 422) si la question manque ou si un champ n'a pas le bon type
     question: str
     dataset_id: int | None = None # facultatif : si le journaliste le donne, on interroge ce dataset. Sinon le LLM choisit dans le catalogue
+    precedent: dict | None = None # la question d'avant et sa spec, revérifiées par le backend
 
 @app.get("/datasets") # une requete GET sur /datasets appelle cette fonction
 def liste_datasets():
@@ -222,6 +224,7 @@ def completer_depuis_le_lot(lot_id: str, numero: int, demande: Complement):
         resultat = {"code": "indisponible", "message": "service momentanément indisponible"}
     return repondre(resultat)
 
+
 @app.post("/documents", dependencies=PROTEGE) # déposer un PDF : le corps de la requête est le fichier
 async def deposer_un_document(request: Request):
     # vient de l'extérieur : le fichier, et les en-têtes X-Nom-Fichier, X-Source, X-Periode
@@ -304,11 +307,13 @@ def poser_question(demande: Demande):
         resultat = catalogue
     else:
         # seuls les datasets proches de la question sont montrés au LLM (et jamais un dataset retiré)
-        visibles = preparer_catalogue(demande.question, catalogue["catalogue"], demande.dataset_id)
+        spec_avant = (demande.precedent or {}).get("spec")
+        a_garder = spec_avant.get("dataset_id") if isinstance(spec_avant, dict) else None
+        visibles = preparer_catalogue(demande.question, catalogue["catalogue"], demande.dataset_id, a_garder)
         if not visibles:
             resultat = {"code": "clarification", "message": "ce dataset a été retiré" if demande.dataset_id else "aucun dataset disponible"}
         else:
-            resultat = traitement_question(demande.question, visibles)
+            resultat = traitement_question(demande.question, visibles, verifier_precedent(demande.precedent, visibles))
 
     # 3. la spec est validee : on lit le fichier du dataset choisi (controle de l'empreinte) pour avoir sa provenance
     if resultat["code"] == "succes":
@@ -325,6 +330,8 @@ def poser_question(demande: Demande):
         return JSONResponse(status_code=500, content={"code": "indisponible", "reponse": "Service momentanement indisponible"})
 
     contenu = {"code": resultat["code"], "reponse": phrase}
+    if "jointure" in resultat: # le journaliste pourra reunir les deux datasets
+        contenu["jointure"] = resultat["jointure"]
     if resultat["code"] == "succes":
         contenu["spec"] = resultat["spec"]
         contenu["provenance"] = resultat["provenance"]
@@ -336,3 +343,20 @@ def poser_question(demande: Demande):
             contenu["resultat"] = {"calcule": False, "raison": "le calcul a échoué"}
 
     return JSONResponse(status_code=CODES_METIER_ET_HTTP[resultat["code"]], content=contenu)
+
+
+from app.plan import construire_plan
+
+
+class SujetDuPlan(BaseModel):
+    sujet: str
+
+
+@app.post("/datasets/plan", dependencies=LIMITE) # le plan de données d'un sujet (voir app/plan.py)
+def plan_de_donnees(demande: SujetDuPlan):
+    try:
+        resultat = construire_plan(demande.sujet)
+    except Exception:
+        logging.exception("erreur pendant le plan de données")
+        resultat = {"code": "indisponible", "message": "service momentanément indisponible"}
+    return repondre(resultat)

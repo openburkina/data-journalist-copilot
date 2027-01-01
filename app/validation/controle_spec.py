@@ -24,10 +24,33 @@ def valider_refus(spec_dict): # le LLM peut refuser de repondre (aucun dataset n
     if not isinstance(spec_dict, dict) or "refus" not in spec_dict: # isinstance d'abord : "refus" in 42 planterait
         return None
 
-    if set(spec_dict) != {"refus"} or type(spec_dict["refus"]) is not str or not spec_dict["refus"].strip(): # un refus ne contient que le champ refus, avec un vrai texte
+    if not set(spec_dict) <= {"refus", "jointure"} or type(spec_dict["refus"]) is not str or not spec_dict["refus"].strip(): # un refus ne contient que le champ refus, avec un vrai texte
         raise ValueError("un refus s'ecrit uniquement {\"refus\": \"la raison en une phrase\"}")
 
     return spec_dict["refus"].strip()
+
+
+
+def verifier_jointure(spec_dict, catalogue):
+    # vient de l'exterieur : le refus ecrit par le LLM (avec peut-etre une "jointure") et le catalogue
+    # determine ici : la jointure verifiee avec les noms des datasets, ou None
+    # choix métier : une proposition fausse est oubliee et le refus reste, on ne relance pas le LLM pour ca
+    jointure = spec_dict.get("jointure")
+    champs = {"dataset_id", "other_dataset_id", "column", "other_column"}
+    if not isinstance(jointure, dict) or set(jointure) != champs:
+        return None
+    ids = (jointure["dataset_id"], jointure["other_dataset_id"])
+    if any(type(i) is not int for i in ids) or ids[0] == ids[1]:
+        return None
+    dataset, autre = (chercher_dataset(catalogue, i) for i in ids)
+    if dataset is None or autre is None:
+        return None
+    colonne, autre_colonne = jointure["column"], jointure["other_column"]
+    if type(colonne) is not str or type(autre_colonne) is not str:
+        return None
+    if colonne not in dataset["colonnes"] or autre_colonne not in autre["colonnes"]:
+        return None
+    return {**jointure, "nom": dataset["nom"], "autre_nom": autre["nom"]}
 
 
 
@@ -123,7 +146,7 @@ def verifier_comparaison(spec, colonnes):
             erreurs.append("compare.start doit etre une periode plus ancienne que compare.end")
 
     metric = spec["metric"]
-    if spec["aggregation"] != "count" and metric in colonnes and type_de_colonne(colonnes[metric]) != "numerique":
+    if spec["aggregation"] not in ("count", "distinct") and metric in colonnes and type_de_colonne(colonnes[metric]) != "numerique":
         erreurs.append(f"compare calcule un ecart : '{metric}' doit etre une colonne numerique")
     if spec["group_by"] and spec["order"] is None:
         erreurs.append("compare par groupe demande order : 'desc' (la plus forte hausse d'abord) ou 'asc' (la plus forte baisse d'abord)")

@@ -2,6 +2,7 @@ import logging
 
 from app.llm.appel_llm import appel_llm
 from app.validation.controle_question import controle_question
+from app.validation.controle_spec import verifier_jointure
 from app.validation.controle_spec import valider_format_spec, valider_refus, valider_schema_spec, valider_metier_spec
 import requests,json
 
@@ -34,7 +35,11 @@ def traitement_question(question,catalogue,precedent=None):
             raison_refus = valider_refus(spec_dict) # le LLM refuse (aucun dataset ne convient, question ambigue...) : ce n'est pas une erreur, c'est sa reponse
             if raison_refus is not None:
                 logging.info(f"Le LLM refuse de repondre : {raison_refus}")
-                return {"code":"clarification","message":raison_refus[:MAX_LONGUEUR_REFUS]} # pas de nouvel essai : un refus n'est pas a corriger
+                refus = {"code":"clarification","message":raison_refus[:MAX_LONGUEUR_REFUS]}
+                jointure = verifier_jointure(spec_dict, catalogue) # deux datasets a reunir ? verifie par le backend
+                if jointure is not None:
+                    refus["jointure"] = jointure
+                return refus # pas de nouvel essai : un refus n'est pas a corriger
 
             logging.info("Ce n'est pas un refus. Verifions la forme de la spec")
             spec_complete=valider_schema_spec(spec_dict) # filtre 1 : les champs et leurs types (pydantic), rend un dict complet

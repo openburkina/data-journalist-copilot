@@ -4,9 +4,17 @@ import logging
 from app.config import  CODES_METIER_ET_HTTP
 
 # la spec est ecrite pour le programme (en anglais), ici on la raconte au journaliste en francais
-AGREGATIONS_EN_MOTS = {"count": "le nombre", "sum": "la somme", "mean": "la moyenne", "min": "le minimum", "max": "le maximum"}
+AGREGATIONS_EN_MOTS = {"count": "le nombre", "distinct": "le nombre de valeurs différentes", "sum": "la somme", "mean": "la moyenne", "min": "le minimum", "max": "le maximum"}
 OPERATEURS_EN_MOTS = {"=": "est égal à", "!=": "est différent de", ">": "est supérieur à", ">=": "est supérieur ou égal à", "<": "est inférieur à", "<=": "est inférieur ou égal à", "contains": "contient"}
 PERIODES_EN_MOTS = {"annee": "par année", "trimestre": "par trimestre", "mois": "par mois"}
+
+
+PARTIES_SANS_REPONSE = {
+    "cause": "les causes, ces données ne disent pas pourquoi",
+    "prevision": "la prévision, je ne calcule que sur le passé enregistré",
+    "jugement": "le jugement, je ne dis pas si un résultat est bon, normal ou suspect",
+    "autre_analyse": "une autre partie de la question, que je ne sais pas encore calculer",
+}
 
 
 def construire_reponse(resultat_orchestrateur):
@@ -58,6 +66,9 @@ def construire_reponse(resultat_orchestrateur):
         if spec["limit"] is not None:
             phrase += f", limité à {spec['limit']} résultats"
         phrase += "."
+        # choix métier : les textes sont ecrits ici, jamais par le LLM
+        for partie in dict.fromkeys(spec.get("non_traite") or []): # dict.fromkeys : enleve les doublons et garde l'ordre
+            phrase += f" Sans réponse : {PARTIES_SANS_REPONSE[partie]}."
         return phrase
 
 

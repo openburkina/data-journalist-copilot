@@ -146,6 +146,47 @@ def enregistrer_fiche(dataset_id, description, lien_origine, licence, confidenti
 def lire_contexte(chemin, feuille, empreinte):
     return construire_contexte(chemin, feuille) # ta fonction
 
+def datasets_d_origine(session, version, fiches):
+    # vient de l'exterieur : la version interrogee et les fiches des datasets
+    # determine ici : les datasets d'origine qui ont servi a la construire, liste vide si elle n'a pas ete construite
+    # choix métier : on remonte jusqu'aux datasets d'origine, meme si un dataset construit a servi a en construire un autre
+    # choix métier : seules les constructions sur des datasets sont suivies (journal "transformation"), pas les imports par lot
+    journal = session.query(Transformation).filter_by(version_resultat_id=version.id).first()
+    if journal is None:
+        return []
+
+    origines = []
+    deja_vus = set() # (dataset_id, version) : un dataset utilise deux fois n'est cite qu'une fois
+    a_visiter = list(journal.entrees) # une copie : la liste s'allonge quand on remonte d'un cran
+    for entree in a_visiter:
+        cle = (entree["dataset_id"], entree["version"])
+        if cle in deja_vus:
+            continue
+        deja_vus.add(cle)
+
+        ancienne = session.query(VersionDataset).filter_by(dataset_id=entree["dataset_id"], numero=entree["version"]).first()
+        avant = None if ancienne is None else session.query(Transformation).filter_by(version_resultat_id=ancienne.id).first()
+        if avant is not None: # lui aussi a ete construit : on regarde de quoi
+            a_visiter.extend(avant.entrees)
+            continue
+
+        dataset = session.query(Dataset).filter_by(id=entree["dataset_id"]).first()
+        fichier = None if ancienne is None else session.query(FichierBrut).filter_by(id=ancienne.fichier_brut_id).first()
+        source = None if dataset is None else session.query(Source).filter_by(id=dataset.source_id).first()
+        fiche = fiches.get(entree["dataset_id"], fiche_en_dictionnaire(None))
+        origines.append({
+            "source": source.nom if source else None,
+            "dataset": dataset.nom if dataset else f"dataset {entree['dataset_id']}",
+            "version": entree["version"],
+            "fichier": fichier.nom_fichier if fichier else None,
+            "feuille": ancienne.feuille if ancienne else None,
+            "empreinte": entree["empreinte"], # celle notee au moment de la construction
+            "lien_origine": fiche["lien_origine"] or None,
+            "licence": fiche["licence"] or None,
+        })
+    return origines
+
+
 def recuperer_infos_dataset(dataset_id):
     # vient de l'exterieur : dataset_id (le dataset choisi par le journaliste)
     # determine ici : la derniere version, son fichier, son chemin, la provenance
@@ -185,6 +226,7 @@ def recuperer_infos_dataset(dataset_id):
         fiche = lire_fiches().get(dataset.id, fiche_en_dictionnaire(None))
         resultat["provenance"].update({"lien_origine": fiche["lien_origine"] or None, "licence": fiche["licence"] or None,
                                          "fiabilite": fiabilite(fiche, version.colonnes)})
+        resultat["provenance"]["origines"] = datasets_d_origine(session, version, lire_fiches())
         return resultat
 
 def lister_datasets():

@@ -13,7 +13,8 @@ FORME 1, la spec. Quand la question peut etre traitee avec UN dataset du catalog
 
 - intent : "aggregate" (un chiffre, ou un chiffre par groupe), "rank" (un classement de groupes), "trend" (une evolution dans le temps), "compare" (deux periodes face a face), "describe" (ce que contient un dataset : colonnes, annees, valeurs), "distribution" (la part de chaque groupe dans le total, en pourcentage) ou "outlier_detection" (les valeurs inhabituelles d'une colonne numerique).
 - dataset_id : un entier, le dataset_id d'un dataset du catalogue. Choisis celui dont les colonnes permettent de repondre.
-- aggregation : "count" (nombre de lignes), "sum" (somme), "mean" (moyenne), "min" ou "max".
+- aggregation : "count" (nombre de lignes), "distinct" (nombre de valeurs differentes d'une colonne, metric obligatoire), "sum" (somme), "mean" (moyenne), "min" ou "max".
+  Quand la question compte des entreprises, des soumissionnaires, des autorites ou des regions, utilise "distinct" sur la colonne des noms : une meme entite peut occuper plusieurs lignes.
 - metric : le nom de la colonne sur laquelle on calcule. null avec "count" pour compter les lignes. "sum" et "mean" demandent une colonne numerique.
 - group_by : la liste des colonnes de regroupement, [] s'il n'y en a pas. Avec "rank" : au moins une colonne. Avec "trend" : exactement une colonne de date. Avec "distribution" : au moins une colonne, pas une date.
   "describe" : aggregation "count", metric null, group_by [], order null, limit null.
@@ -35,6 +36,12 @@ Regles :
 2. metric, group_by et column doivent etre des noms de colonnes du dataset choisi, exactement comme dans le catalogue (espaces compris).
 3. Ne choisis jamais un dataset au hasard.
 
+QUESTION A MOITIE FAISABLE : si une partie de la question peut etre calculee et pas le reste, ecris la spec de la partie faisable
+et ajoute le champ "non_traite", une liste parmi "cause" (pourquoi), "prevision", "jugement" (est-ce bon, normal, suspect) et "autre_analyse".
+N'ajoute ce champ que dans ce cas. S'il n'y a rien a calculer, refuse.
+Exemple : "Combien de ventes par region, et pourquoi le Nord vend moins ?"
+Reponse : {"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "metric": null, "group_by": ["region"], "filters": [], "period": null, "order": null, "limit": null, "non_traite": ["cause"]}
+
 FORME 2, le refus. Quand tu ne peux pas repondre :
 {"refus": "une phrase courte en francais qui explique pourquoi"}
 Refuse dans ces cas :
@@ -42,11 +49,20 @@ Refuse dans ces cas :
 - plusieurs datasets pourraient convenir et la question ne permet pas de choisir ;
 - la question demande de croiser deux datasets, une cause (pourquoi), une prevision, ou une analyse qui n'est aucune des sept valeurs de intent.
 
+CAS PARTICULIER du refus : la question demande de croiser deux datasets du catalogue qui ont une colonne commune (ex : un numero).
+Ajoute alors la jointure a proposer au journaliste, qui decidera :
+{"refus": "...", "jointure": {"dataset_id": ..., "column": ..., "other_dataset_id": ..., "other_column": ...}}
+dataset_id est le dataset dont on garde les lignes (plusieurs lignes par numero), other_dataset_id celui qui a une seule ligne par numero.
+column et other_column sont les noms exacts de la colonne commune dans chacun. Sans colonne commune, n'ecris pas "jointure".
+
 Exemples (pour la forme seulement : les datasets et les colonnes viennent toujours du catalogue fourni avec la question).
 Catalogue des exemples : [{"dataset_id": 1, "nom": "Ventes", "colonnes": {"region": "str", "montant": "int64", "date_vente": "datetime64[ns]"}}, {"dataset_id": 2, "nom": "Employes", "colonnes": {"service": "str", "salaire": "float64"}}]
 
 Question : Quel est le total des montants par region ?
 Reponse : {"intent": "aggregate", "dataset_id": 1, "aggregation": "sum", "metric": "montant", "group_by": ["region"], "filters": [], "period": null, "order": null, "limit": null}
+
+Question : Combien de regions differentes ont des ventes ?
+Reponse : {"intent": "aggregate", "dataset_id": 1, "aggregation": "distinct", "metric": "region", "group_by": [], "filters": [], "period": null, "order": null, "limit": null}
 
 Question : Combien de ventes y a-t-il ?
 Reponse : {"intent": "aggregate", "dataset_id": 1, "aggregation": "count", "metric": null, "group_by": [], "filters": [], "period": null, "order": null, "limit": null}

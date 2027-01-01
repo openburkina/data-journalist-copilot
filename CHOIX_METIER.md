@@ -401,3 +401,38 @@ Les règles ont d'abord été écrites à partir d'un seul fichier (`SEGUERIM_28
 
 - Feuille « Qualité » de l'export : le programme signale, il ne corrige rien.
 - Texte fait à 80 % de nombres : signalé. Date avant 2000 ou dans le futur : à vérifier.
+
+## Origine d'un dataset construit
+
+| Choix | Où | Pourquoi |
+|---|---|---|
+| La réponse cite tous les datasets d'origine, pas seulement le dataset construit | `depot.py` | le journaliste doit citer les vraies sources |
+| On remonte jusqu'aux datasets d'origine | `depot.py` | un dataset construit n'est pas une source |
+| L'empreinte citée est celle notée à la construction | `depot.py` | elle dit quel fichier a été utilisé, sans le revérifier |
+| Les imports par lot ne sont pas détaillés | `depot.py` | leur journal liste des fichiers, pas des datasets |
+
+## Question qui demande deux datasets
+
+| Choix | Où | Pourquoi |
+|---|---|---|
+| La jointure est proposée, jamais faite toute seule | `index.html` | on ne devine pas une jointure, le journaliste décide |
+| Le serveur vérifie les datasets et les colonnes proposés | `controle_spec.py` | le LLM peut inventer un nom |
+| Une proposition fausse est oubliée, le refus reste | `controle_spec.py` | pas de nouvel appel au LLM pour ça |
+
+## Compter les valeurs différentes
+
+| Choix | Où | Pourquoi |
+|---|---|---|
+| « Combien d'entreprises » compte les noms différents, pas les lignes | `prompt_llm.py` | une entreprise peut avoir plusieurs lignes |
+| Majuscules et espaces en trop sont ignorés | `calculateur.py` | c'est le même nom |
+| Deux orthographes différentes comptent pour deux | `calculateur.py` | pour les réunir, le journaliste harmonise les noms |
+| Les cases vides ne comptent pas | `calculateur.py` | on ne sait pas qui c'est |
+| Pas de répartition en % sur ce compte | `controle_spec.py` | une même valeur peut être dans deux groupes, les parts ne s'additionnent pas |
+
+## Question à moitié faisable
+
+| Choix | Où | Pourquoi |
+|---|---|---|
+| La partie calculable reçoit une réponse | `prompt_llm.py` | refuser toute la question fait perdre un chiffre utile |
+| La partie laissée de côté est toujours annoncée | `reponse.py` | le journaliste ne doit pas croire que tout est répondu |
+| Le LLM choisit dans une liste fermée, il n'écrit pas l'explication | `modele_spec.py` | il pourrait glisser une cause inventée |

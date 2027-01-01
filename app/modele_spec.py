@@ -31,13 +31,15 @@ class AnalysisSpec(BaseModel): # la spec complete. Les champs sans "= ..." sont 
     model_config = ConfigDict(extra="forbid")
     intent: Literal["aggregate", "rank", "trend", "compare", "describe", "distribution", "outlier_detection"]
     dataset_id: StrictInt # le dataset choisi : doit etre un dataset_id du catalogue (verifie dans le filtre metier)
-    aggregation: Literal["count", "sum", "mean", "min", "max"]
+    aggregation: Literal["count", "distinct", "sum", "mean", "min", "max"]
     metric: StrictStr | None = None # la colonne sur laquelle on calcule. None = on compte les lignes (seulement avec count)
     group_by: list[StrictStr] = [] # les colonnes de regroupement. Liste vide = un seul resultat pour tout le dataset
     filters: list[FiltreSpec] = [] # liste vide = on garde toutes les lignes
     period: Literal["annee", "trimestre", "mois"] | None = None # seulement avec trend et compare
     order: Literal["asc", "desc"] | None = None # desc = du plus grand au plus petit. Obligatoire avec rank, et avec compare par groupe
     compare: ComparaisonSpec | None = None # seulement avec compare
+    # la partie de la question a laquelle la spec ne repond pas. Une liste fermee : le LLM choisit, il n'ecrit aucun texte affiche
+    non_traite: list[Literal["cause", "prevision", "jugement", "autre_analyse"]] = []
     limit: StrictInt | None = Field(default=None, ge=1) # None = pas de limite (on ne coupe jamais les resultats en silence), sinon un entier >= 1
 
 
@@ -65,6 +67,7 @@ OPERATEURS_PAR_TYPE = {
 # si tu ajoutes une aggregation dans AnalysisSpec, ajoute-la ici aussi
 TYPES_PAR_AGGREGATION = {
     "count": ["texte", "numerique", "date"], # on peut compter n'importe quelle colonne
+    "distinct": ["texte", "numerique", "date"], # le nombre de valeurs differentes
     "sum": ["numerique"],
     "mean": ["numerique"],
     "min": ["numerique", "date"],

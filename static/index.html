@@ -573,6 +573,7 @@ const etat = {
   parcours: null, // null = l'accueil, "sujet" = le parcours "dire mon sujet"
   sujet: "", // le sujet ecrit dans ce parcours
   propositions: null, // ce que rend POST /datasets/rechercher pour ce sujet
+  plan: null, // ce que rend POST /datasets/plan
   portee: null, // null = "Tous les datasets" (on n'envoie pas dataset_id), sinon un dataset_id
   en_attente: false,
   frais: null, // l'id du message qui vient d'arriver : son cachet fait une petite animation
@@ -742,11 +743,12 @@ async function charger_documents() {
   } catch (erreur) { /* on garde la liste vide */ }
 }
 
-async function envoyer_question(question, dataset_id) {
+async function envoyer_question(question, dataset_id, precedent) {
   // vient de l'exterieur : la question, et dataset_id (null = "Tous les datasets" : on ne l'envoie pas)
   // determine ici : { statut, contenu } avec toujours un code et une phrase "reponse" a afficher
   const corps = { question: question };
   if (dataset_id !== null) corps.dataset_id = dataset_id;
+  if (precedent) corps.precedent = precedent;
   let reponse;
   try {
     reponse = await fetch("/question", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
@@ -871,7 +873,9 @@ async function poser(texte) {
 }
 
 async function obtenir_reponse(discussion, message) {
-  const { statut, contenu } = await envoyer_question(message.question, message.dataset_id);
+  const avant = discussion.messages[discussion.messages.indexOf(message) - 1]; // l'echange juste avant, s'il y en a un
+  const precedent = avant && (avant.code === "succes" || avant.code === "clarification") ? { question: avant.question, spec: avant.spec || null } : null;
+  const { statut, contenu } = await envoyer_question(message.question, message.dataset_id, precedent);
   message.en_attente = false;
   message.statut = statut;
   message.code = contenu.code;
@@ -879,6 +883,7 @@ async function obtenir_reponse(discussion, message) {
   message.spec = contenu.spec || null;
   message.provenance = contenu.provenance || null;
   message.resultat = contenu.resultat || null;
+  message.jointure = contenu.jointure || null;
   memoriser_empreinte(message);
   etat.en_attente = false;
   etat.frais = message.id;
@@ -896,6 +901,27 @@ function reessayer(discussion, message) {
   obtenir_reponse(discussion, message);
 }
 
+function ecrire_origine(o) {
+  // vient de l'exterieur : un dataset d'origine rendu par le backend
+  // determine ici : la phrase qui le decrit
+  let texte = `« ${o.dataset} », ${o.source || "source inconnue"}, version ${o.version}`;
+  if (o.fichier) texte += `, fichier ${o.fichier}`;
+  if (o.feuille) texte += ` (feuille « ${o.feuille} »)`;
+  if (o.lien_origine) texte += `, ${o.lien_origine}`;
+  if (o.licence) texte += `, licence : ${o.licence}`;
+  return texte + `, empreinte ${o.empreinte.slice(0, 12)}`;
+}
+
+function dessiner_origines(p) {
+  // vient de l'exterieur : la provenance. Les anciennes reponses n'ont pas "origines"
+  // determine ici : la liste des datasets d'origine, null pour un dataset qui n'a pas ete construit
+  if (!p.origines || !p.origines.length) return null;
+  return el("div", null, [
+    el("p", "note", p.origines.length > 1 ? `Dataset construit à partir de ${p.origines.length} datasets :` : "Dataset construit à partir de :"),
+    el("ul", null, p.origines.map(o => el("li", null, ecrire_origine(o)))),
+  ], { style: "overflow-wrap:anywhere" });
+}
+
 function ecrire_citation(p) {
   // vient de l'exterieur : la provenance rendue par le backend
   // determine ici : la phrase a citer dans un article
@@ -905,6 +931,7 @@ function ecrire_citation(p) {
   if (p.feuille) texte += ` (feuille « ${p.feuille} »)`;
   if (p.lien_origine) texte += `, ${p.lien_origine}`;
   if (p.licence) texte += `, licence : ${p.licence}`;
+  if (p.origines && p.origines.length) texte += `. Construit à partir de : ${p.origines.map(ecrire_origine).join(" ; ")}`;
   return texte + `, empreinte ${p.empreinte.slice(0, 12)}, consulté le ${new Date().toLocaleDateString("fr-FR")}.`;
 }
 
@@ -1112,10 +1139,42 @@ function ligne_dataset(d, raison) {
   ]);
 }
 
+async function demander_le_plan(sujet) {
+  // vient de l'exterieur : le sujet deja cherche
+  // determine ici : le plan de donnees rendu par le serveur
+  etat.plan = { sujet, en_cours: true };
+  dessiner_principal();
+  const contenu = await envoyer_au_serveur("/datasets/plan", { sujet });
+  if (etat.sujet !== sujet) return;
+  etat.plan = { sujet, ...contenu };
+  dessiner_principal();
+}
+
+function dessiner_plan() {
+  const p = etat.plan;
+  if (!p || p.sujet !== etat.sujet) return el("button", "bouton-principal appui", "Construire le plan de données", { onclick: () => demander_le_plan(etat.sujet), style: "margin-top:14px" });
+  if (p.en_cours) return el("p", "note", "Construction du plan… (cela peut prendre une minute)", { role: "status" });
+  if (p.code !== "succes") return el("p", "note", majuscule(p.message || "plan indisponible"));
+  const liste = (titre, elements) => elements.length ? [el("p", "note", titre), el("ul", null, elements.map(x => el("li", null, x)))] : null;
+  return el("div", null, [
+    el("h3", "titre-section", "Plan de données"),
+    p.avertissement ? el("p", "note", majuscule(p.avertissement)) : null,
+    p.question ? el("p", "note", "À préciser : " + p.question) : null,
+    ...p.jeux.map(j => {
+      const d = etat.datasets.find(x => x.dataset_id === j.dataset_id);
+      return el("div", null, [
+        d ? ligne_dataset(d, "Pertinence " + j.pertinence) : el("p", null, j.nom),
+        liste("Répond à", j.repond_a), liste("Couvre", j.couverture), liste("Limites", j.limites),
+      ]);
+    }),
+    liste("Ce qui manque dans le dépôt", p.lacunes),
+  ]);
+}
+
 function dessiner_sujet() {
   // le parcours "dire mon sujet" : on ecrit un sujet, on voit les datasets proposes, on en choisit un
   const lancer = () => chercher_sujet(document.getElementById("sujet-champ").value);
-  const champ = el("input", "champ-sujet", null, { id: "sujet-champ", type: "text", maxlength: "120", autocomplete: "off", enterkeyhint: "search",
+  const champ = el("input", "champ-sujet", null, { id: "sujet-champ", type: "text", maxlength: "500", autocomplete: "off", enterkeyhint: "search",
     placeholder: "Par exemple : les marchés publics", value: etat.sujet, "aria-label": "Votre sujet",
     onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); lancer(); } } });
   const boite = el("div", "sujet", [
@@ -1139,6 +1198,7 @@ function dessiner_sujet() {
         : "Le modèle de recherche par le sens ne répond pas : ces datasets partagent des mots avec votre sujet.", { style: "margin:6px 4px 0" }));
     }
   }
+  if (etat.sujet && r && !r.en_cours && r.code === "succes") boite.appendChild(dessiner_plan());
   setTimeout(() => { const c = document.getElementById("sujet-champ"); if (c && !etat.sujet) c.focus(); }, 60);
   return boite;
 }
@@ -1511,6 +1571,22 @@ function carte_attente() {
   ], { role: "status" });
 }
 
+function proposer_la_jointure(m) {
+  // vient de l'exterieur : le message refuse, avec la jointure verifiee par le serveur
+  // determine ici : un bouton qui ouvre le constructeur, phrase deja ecrite. Rien n'est fait sans le journaliste
+  const j = m.jointure;
+  if (!j) return null;
+  return el("div", "rangee-boutons", el("button", "bouton-principal appui", `Réunir « ${j.nom} » et « ${j.autre_nom} »`, {
+    onclick: () => {
+      const ds = etat.datasets.find(x => x.dataset_id === j.dataset_id);
+      if (!ds) { toast("Ce dataset n'est plus dans la liste"); return; }
+      ouvrir_constructeur(ds);
+      etat.feuille.donnees.phrase = `Réunis avec le dataset « ${j.autre_nom} » : la colonne « ${j.column} » avec sa colonne « ${j.other_column} »`;
+      dessiner_feuille();
+    },
+  }));
+}
+
 function carte_calme(m) {
   // une question refusee ou a preciser : une carte calme, ni rouge ni alarmante
   return el("div", "carte-calme", [
@@ -1519,6 +1595,7 @@ function carte_calme(m) {
       el("h3", null, "Je ne peux pas répondre à cette question"),
       el("p", null, majuscule(m.reponse)),
       el("div", "manque", [el("b", null, "Ce qu'il faut pour répondre"), ce_qui_manque(m)]),
+      proposer_la_jointure(m),
       el("p", "note", "Essayez plutôt :", { style: "margin:0 0 8px" }),
       el("div", "suggestions", [EXEMPLES[0], EXEMPLES[1]].map(q => el("button", "exemple petit appui", q, { onclick: () => poser(q) }))),
       el("div", "boutons-carte", [
@@ -1531,6 +1608,7 @@ function carte_calme(m) {
 
 function ce_qui_manque(m) {
   // vient de l'exterieur : le message refuse ou a preciser. determine ici : une phrase qui dit quoi faire
+  if (m.jointure) return "Réunir ces deux datasets, puis reposer la question sur le résultat.";
   if (m.code === "question_refusee") return "Une explication demande de comprendre pourquoi. Aujourd'hui, je sais compter, classer, comparer des périodes, répartir en pourcentages, repérer des valeurs inhabituelles et décrire un jeu de données.";
   if (String(m.reponse || "").toLowerCase().includes("colonne")) return "Cette colonne n'existe pas dans ce dataset. Choisissez un autre dataset dans « Données interrogées », ou posez une autre question.";
   return "Dites ce que vous voulez compter et, si possible, par quoi le regrouper. Exemple : le nombre de marchés par type de marché.";
@@ -1579,6 +1657,7 @@ function legende_chiffre(spec) {
   // vient de l'exterieur : la spec validee
   // determine ici : le petit texte sous le chiffre
   const NOMS = { sum: "somme", mean: "moyenne", min: "minimum", max: "maximum" };
+  if (spec.aggregation === "distinct") return "valeurs différentes de " + spec.metric;
   if (spec.aggregation !== "count") return NOMS[spec.aggregation] + " de " + spec.metric;
   return spec.metric ? "valeurs renseignées" : "lignes";
 }
@@ -1648,6 +1727,7 @@ function bloc_source(m, p, frais) {
       el("button", "bouton-preuve appui", "Dossier de preuve", { onclick: () => ouvrir_feuille("preuve", { id: m.id }) }),
     ]),
     el("div", "grille-infos", infos.map(([cle, valeur]) => el("div", null, [el("span", null, cle), el("b", null, String(valeur))]))),
+    dessiner_origines(p),
     ]);
 }
 
@@ -2611,6 +2691,7 @@ function construire_feuille(f) {
         ], { style: "min-width:0" }),
       ]),
       el("dl", "infos", infos.map(([cle, valeur]) => [el("dt", null, cle), el("dd", null, String(valeur))])),
+      dessiner_origines(p),
       el("h3", null, "Parcours de la réponse"),
       el("ol", "etapes", etapes.map(([t, phrase, classe]) => el("li", classe, [
         el("span", "rond-etape", icone("coche", 14)),

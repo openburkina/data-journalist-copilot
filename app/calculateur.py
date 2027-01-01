@@ -119,11 +119,23 @@ def agreger(colonne, aggregation):
     #Pandas a ses propres types (int64), faits pour calculer vite sur de grandes colonnes. Mais mon API répond en JSON (le format texte que l'interface lit), et l'outil qui l'écrit ne connaît pas int64
 
 
+def compter_differentes(colonne):
+    # vient de l'exterieur : la colonne des lignes a compter
+    # determine ici : le nombre de valeurs differentes, les cases vides ne comptent pas
+    # choix métier : les majuscules et les espaces en trop ne comptent pas, deux orthographes differentes comptent pour deux
+    ecritures = (ecrire_valeur(valeur) for valeur in colonne.dropna())
+    differentes = {" ".join(simplifier(texte).split()) for texte in ecritures if texte != VIDE}
+    differentes.discard("") # une case qui ne contient que des espaces
+    return len(differentes)
+
+
 def calculer_valeur(tableau, spec):
     # vient de l'exterieur : des lignes du dataset (toutes, ou celles d'un seul groupe) et la spec validee
     # determine ici : le chiffre pour ces lignes
     if spec["aggregation"] == "count":
         return len(tableau) # le nombre de lignes
+    if spec["aggregation"] == "distinct":
+        return compter_differentes(tableau[spec["metric"]])
     return agreger(tableau[spec["metric"]], spec["aggregation"]) # somme, moyenne, minimum ou maximum
 
 
