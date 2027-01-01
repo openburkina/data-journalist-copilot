@@ -378,3 +378,26 @@ Les règles ont d'abord été écrites à partir d'un seul fichier (`SEGUERIM_28
 - Une phrase ne mélange jamais deux marchés ; ses nombres viennent des extraits qu'elle cite.
 - Un numéro de marché écrit dans la question limite la recherche à ce marché.
 - Si l'en-tête d'un marché n'est pas reconnu, il est dit « non identifié » plutôt que nommé au hasard.
+
+## Plan de données
+
+- Le LLM lit le sujet et désigne des colonnes ; les lignes, les années, les vides et les lacunes sont comptés par le programme.
+- Une année ou un lieu que le journaliste n'a pas écrit est refusé.
+- Une zone est « couverte » si le mot apparaît dans les lignes : ce n'est pas une zone géographique vérifiée.
+- L'ordre : le plus d'indicateurs couverts, puis la pertinence, puis les années couvertes.
+
+## Mémoire de discussion
+
+- Seul l'échange juste avant est renvoyé : la question et sa demande (spec), jamais les chiffres de la réponse.
+- Il vient du navigateur : il est revérifié, et ignoré s'il n'est pas valide.
+- Le dataset de l'échange précédent reste proposé au modèle, même si la nouvelle question (« et en 2020 ? ») ne ressemble à aucun dataset.
+
+## Recherche par le sens en local
+
+- Les vecteurs sont calculés sur la machine : aucun texte n'est envoyé à un service pour la recherche.
+- Sans la bibliothèque (en ligne), la recherche se fait par les mots.
+
+## Rapport de qualité
+
+- Feuille « Qualité » de l'export : le programme signale, il ne corrige rien.
+- Texte fait à 80 % de nombres : signalé. Date avant 2000 ou dans le futur : à vérifier.

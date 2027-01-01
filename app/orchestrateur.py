@@ -9,7 +9,7 @@ MAX_LONGUEUR_REFUS = 300 # le LLM ecrit lui-meme la raison d'un refus : on la co
 
 
 
-def traitement_question(question,catalogue):
+def traitement_question(question,catalogue,precedent=None):
     # vient de l'exterieur : question (ecrite par le journaliste) et catalogue (la liste des datasets possibles : un seul si le journaliste a choisi, sinon tous)
     # determine ici : le dataset choisi + la spec validee, ou un refus du LLM, ou une erreur
 
@@ -26,7 +26,7 @@ def traitement_question(question,catalogue):
     for i in range(3):
 
         try:
-            spec_json= appel_llm(question,catalogue,erreur)
+            spec_json= appel_llm(question,catalogue,erreur,precedent)
             logging.info(f"Reponse LLM recuperee :{spec_json}, procedons a la verificaion de la reponse")
             spec_dict=valider_format_spec(spec_json) # verifie que format=json et converti en dict
             logging.info(f"Le format est ok , conversion en dict reussi :{spec_dict}. Verifions s'il refuse de repondre")
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     panne_quota=requests.exceptions.HTTPError("429 simulé", response=reponse_quota_atteint)
 
 
-    def faux_appel_llm(question, contexte, erreur=None):
+    def faux_appel_llm(question, contexte, erreur=None, precedent=None):
         print("   le LLM reçoit comme erreur :", erreur)# On affiche toujours l'erreur precedente.
         carte = pile.pop(0)
         if isinstance(carte, Exception):

@@ -13,6 +13,7 @@ from sqlalchemy import inspect
 
 import pandas as pd
 
+from app.qualite import rapport_de_qualite
 from app.bdd.connexion import fabrique_session
 from app.bdd.depot import fiabilite, fiche_en_dictionnaire, lire_fiches
 from app.bdd.fichiers import chemin_lisible
@@ -186,6 +187,10 @@ def exporter_dataset(dataset_id, numero=None):
     propre = tableau.astype(object).where(tableau.notna(), None)
     largeurs = [22] * min(len(propre.columns), 26)
     ecrire_feuille(classeur, "Données", list(propre.columns), propre.itertuples(index=False, name=None), largeurs)
+
+    # la qualité : à lire avant de citer un chiffre
+    ecrire_feuille(classeur, "Qualité", ["Colonne", "Cases vides", "% vides", "Valeurs différentes", "Remarques"],
+                   rapport_de_qualite(propre), [44, 12, 9, 18, 90])
 
     # 2. LES SOURCES, colonne par colonne
     def histoire(colonne):

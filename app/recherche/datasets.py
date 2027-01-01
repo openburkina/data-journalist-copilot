@@ -57,7 +57,7 @@ def classer_les_datasets(question, catalogue, fiches, combien):
     return classer("dataset", textes, question, combien)
 
 
-def preparer_catalogue(question, catalogue, dataset_choisi=None):
+def preparer_catalogue(question, catalogue, dataset_choisi=None, a_garder=None):
     # vient de l'extérieur : la question, le catalogue et le dataset choisi par le journaliste (None = tous)
     # détermine ici : les datasets que le LLM a le droit de voir, avec quelques lignes d'exemple
 
@@ -75,7 +75,7 @@ def preparer_catalogue(question, catalogue, dataset_choisi=None):
         gardes = {dataset_id for dataset_id, _ in classement}
         # choix métier : si la recherche par mots ne trouve rien, le LLM voit tout plutôt que rien
         if gardes:
-            catalogue = [e for e in catalogue if e["dataset_id"] in gardes]
+            catalogue = [e for e in catalogue if e["dataset_id"] in gardes or e["dataset_id"] == a_garder] # a_garder : le dataset de la question d'avant
         logging.info(f"présélection ({methode}) : {sorted(gardes)}")
 
     # 3. quelques lignes d'exemple, pour que le LLM écrive les bonnes valeurs dans les filtres
